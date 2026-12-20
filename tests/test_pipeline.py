@@ -4,10 +4,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
+import movie_recommender.models as models_module
 from movie_recommender.cli import MODELS, main
 from movie_recommender.data import GENRES, load_movielens, split_interactions, validate
 from movie_recommender.evaluation import evaluate
 from movie_recommender.models import Recommender
+
+BASELINE_KINDS = ("global_mean", "item_mean", "popularity")
 
 
 @pytest.mark.parametrize("strategy", ["temporal", "random"])
@@ -46,6 +49,60 @@ def test_ids_seen_exclusion_cold_start_and_determinism(frames, kind):
     shuffled = Recommender(kind, factors=50).fit(train, movies.iloc[::-1])
     np.testing.assert_allclose(model.scores(51), shuffled.scores(51))
     assert evaluate(model, test)["test_interactions"] == 2
+
+
+@pytest.mark.parametrize("kind", BASELINE_KINDS)
+def test_legacy_baseline_outputs_match_expected_behavior(frames, kind):
+    ratings, movies = frames
+    model = Recommender(kind).fit(ratings, movies)
+
+    mean = 26 / 7
+    item_means = np.array([5.0, 3.5, 4.0, 3.0, mean])
+    known_user_scores = {
+        "global_mean": np.full(5, mean),
+        "item_mean": item_means,
+        "popularity": np.array([1.0, 2.0, 2.0, 2.0, 0.0]),
+    }
+    np.testing.assert_allclose(model.scores(51), known_user_scores[kind])
+    np.testing.assert_array_equal(model.scores(999), item_means)
+
+    expected_pairs = (
+        (51, 400, {"global_mean": mean, "item_mean": 4.0, "popularity": 2.0}[kind]),
+        (51, 2000, {"global_mean": mean, "item_mean": mean, "popularity": 0.0}[kind]),
+        (999, 400, 4.0),
+        (999, 2000, mean),
+        (51, -123, mean),
+        (999, -123, mean),
+    )
+    for user_id, movie_id, expected in expected_pairs:
+        assert model.score(user_id, movie_id) == pytest.approx(expected)
+        assert model.predict(user_id, movie_id) == pytest.approx(expected)
+
+    # User 51 has seen 10, 70, and 900; movie 2000 is a cold catalog item.
+    assert model.recommend(51, 2) == [400, 2000]
+    # Unknown users retain the existing item-mean fallback for all three models.
+    assert model.recommend(999, 5) == [10, 400, 2000, 70, 900]
+
+
+@pytest.mark.parametrize("kind", BASELINE_KINDS)
+def test_simple_baseline_fit_does_not_allocate_user_item_matrix(monkeypatch, frames, kind):
+    ratings, movies = frames
+    matrix_shape = (ratings.user_id.nunique(), movies.movie_id.nunique())
+    allocated_shapes = []
+    original_zeros = models_module.np.zeros
+
+    def recording_zeros(shape, *args, **kwargs):
+        try:
+            normalized_shape = tuple(shape)
+        except TypeError:
+            normalized_shape = (shape,)
+        allocated_shapes.append(normalized_shape)
+        return original_zeros(shape, *args, **kwargs)
+
+    monkeypatch.setattr(models_module.np, "zeros", recording_zeros)
+    Recommender(kind).fit(ratings, movies)
+
+    assert matrix_shape not in allocated_shapes
 
 
 @pytest.mark.parametrize("kind", MODELS)

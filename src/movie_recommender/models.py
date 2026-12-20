@@ -69,9 +69,10 @@ class Recommender:
             )
             return self
 
-        matrix = np.zeros((len(self.user_ids), len(self.movie_ids)))
-        for row in train.itertuples():
-            matrix[self.user_index[row.user_id], self.item_index[row.movie_id]] = row.rating
+        if self.kind in {"svd", "content", "hybrid"}:
+            matrix = np.zeros((len(self.user_ids), len(self.movie_ids)))
+            for row in train.itertuples():
+                matrix[self.user_index[row.user_id], self.item_index[row.movie_id]] = row.rating
         if self.kind in {"svd", "hybrid"}:
             if min(matrix.shape) < 2:
                 self.cf = np.broadcast_to(self.item_means, matrix.shape).copy()
