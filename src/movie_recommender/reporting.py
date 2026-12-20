@@ -8,6 +8,24 @@ def _cell(value):
     return html.escape(str(value)).replace("|", "&#124;").replace("\n", " ").replace("\r", " ")
 
 
+def _append_model_configurations(lines, report):
+    configurations = report.get("model_configurations")
+    if not configurations:
+        return
+    lines.extend(
+        [
+            "",
+            "### Model configurations",
+            "",
+            "| Model | Configuration |",
+            "| --- | --- |",
+        ]
+    )
+    for model, configuration in configurations.items():
+        values = ", ".join(f"{_cell(name)}={_cell(value)}" for name, value in configuration.items())
+        lines.append(f"| {_cell(model)} | `{values}` |")
+
+
 def _render_selection_markdown(report):
     """Render validation comparisons separately from the one selected test result."""
     config = report["config"]
@@ -37,10 +55,14 @@ def _render_selection_markdown(report):
             "## Validation comparison",
             "",
             (
-                f"All six default configurations were evaluated on validation using "
-                f"full-catalog ranking and relevance threshold "
-                f"{selection['relevance_threshold']}. Selection used unrounded "
-                f"{_cell(selection['selection_metric'])}."
+                (
+                    "All six default configurations were evaluated on validation using "
+                    if len(validation) == 6
+                    else f"All {len(validation)} model configurations, including frozen Explicit MF, were evaluated on validation using "
+                )
+                + "full-catalog ranking and relevance threshold "
+                + f"{selection['relevance_threshold']}. Selection used unrounded "
+                + f"{_cell(selection['selection_metric'])}."
             ),
             "",
             f"| Model | RMSE | MAE | Precision@{k} | Recall@{k} | NDCG@{k} | Ranking users |",
@@ -59,6 +81,7 @@ def _render_selection_markdown(report):
             f"| {display_name} | " + " | ".join(cells) + f" | {metrics['ranking_users']} |"
         )
 
+    _append_model_configurations(lines, report)
     configuration = ", ".join(
         f"{_cell(key)}={_cell(value)}" for key, value in selection["configuration"].items()
     )
@@ -155,6 +178,7 @@ def render_markdown(report):
             value = metrics.get(key)
             cells.append("—" if value is None else f"{value:.6f}")
         lines.append(f"| {_cell(name)} | " + " | ".join(cells) + f" | {metrics['ranking_users']} |")
+    _append_model_configurations(lines, report)
     lines.extend(
         [
             "",

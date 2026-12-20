@@ -11,9 +11,9 @@ import pandas as pd
 
 from .data import load_movielens, split_interactions, split_train_validation_test
 from .evaluation import evaluate
-from .models import Recommender
+from .models import EXPLICIT_MF_FROZEN_CONFIG, Recommender
 from .reporting import render_markdown
-from .selection import MODEL_KINDS, SELECTION_K, train_validate_select_refit
+from .selection import EXPLICIT_MODEL_KIND, MODEL_KINDS, SELECTION_K, train_validate_select_refit
 
 MODELS = list(MODEL_KINDS)
 
@@ -31,7 +31,32 @@ def _config(args, selection_workflow):
     if not selection_workflow:
         values.pop("select_on_validation")
         values.pop("validation_fraction")
+    if not values["include_explicit_mf"]:
+        values.pop("include_explicit_mf")
     return {key: str(value) if isinstance(value, Path) else value for key, value in values.items()}
+
+
+def _model_configurations(args, model_kinds):
+    configurations = {}
+    for kind in model_kinds:
+        if kind == EXPLICIT_MODEL_KIND:
+            config = EXPLICIT_MF_FROZEN_CONFIG
+            configurations[kind] = {
+                "n_factors": config.n_factors,
+                "learning_rate": config.learning_rate,
+                "lambda_bias": config.lambda_bias,
+                "lambda_factor": config.lambda_factor,
+                "seed": config.seed,
+                "init_std": config.init_std,
+                "epochs": config.epochs,
+            }
+        else:
+            configurations[kind] = {
+                "factors": args.factors,
+                "seed": args.seed,
+                "alpha": args.alpha,
+            }
+    return configurations
 
 
 def _experiment_metadata(args, selection_workflow):
@@ -86,6 +111,11 @@ def main(argv=None):
     parser.add_argument("--alpha", type=float, default=0.7)
     parser.add_argument("--relevance-threshold", type=float, default=4)
     parser.add_argument("--user-id", type=int, help="Optional training-only recommendations")
+    parser.add_argument(
+        "--include-explicit-mf",
+        action="store_true",
+        help="Include the frozen Explicit MF model in model comparisons (opt-in)",
+    )
     args = parser.parse_args(argv)
     selection_workflow = args.select_on_validation
     if args.test_fraction is None:
@@ -115,7 +145,14 @@ def main(argv=None):
             validation_fraction=args.validation_fraction,
             test_fraction=args.test_fraction,
         )
-        outcome = train_validate_select_refit(train, validation, movies)
+        if args.include_explicit_mf:
+            outcome = train_validate_select_refit(
+                train, validation, movies, include_explicit_mf=True
+            )
+            candidate_kinds = (*MODEL_KINDS, EXPLICIT_MODEL_KIND)
+        else:
+            outcome = train_validate_select_refit(train, validation, movies)
+            candidate_kinds = MODEL_KINDS
         test_metrics = evaluate(
             outcome.refitted_model,
             test,
@@ -147,6 +184,8 @@ def main(argv=None):
                 "test_results": test_metrics,
             }
         )
+        if args.include_explicit_mf:
+            report["model_configurations"] = _model_configurations(args, candidate_kinds)
     else:
         train, test = split_interactions(ratings, args.test_fraction, args.seed, args.split)
         report.update(
@@ -157,7 +196,10 @@ def main(argv=None):
                 "models": {},
             }
         )
-        for kind in MODELS:
+        model_kinds = (*MODELS, EXPLICIT_MODEL_KIND) if args.include_explicit_mf else MODELS
+        if args.include_explicit_mf:
+            report["model_configurations"] = _model_configurations(args, model_kinds)
+        for kind in model_kinds:
             model = Recommender(kind, args.factors, args.seed, args.alpha).fit(train, movies)
             metrics = evaluate(model, test, args.k, args.relevance_threshold)
             _add_recommendations(metrics, model, movies, args.user_id, args.k)

@@ -1,5 +1,11 @@
 # Local validation record
 
+> **Addendum (WP4/WP5):** the public model registry has an opt-in seventh candidate,
+> `explicit_mf`. Existing six-model CLI defaults and the old `svd` implementation
+> remain unchanged. Use `--include-explicit-mf` to add this fixed candidate to the
+> two-way comparison or validation selection. Its configuration and observed-only
+> objective are documented in [Explicit MF](explicit-mf.md).
+
 Executed on 2026-10-23 with Python 3.11.2 and the pinned dependencies in
 `requirements-dev.lock`. These are local results, not a claim that hosted CI passed.
 
@@ -140,3 +146,20 @@ The temporary validation environment did not have the installed `movie-recommend
 console-script wrapper, so CLI help and the experiment were run through
 `python -m movie_recommender.cli`; the packaged console-script installation path was
 not independently exercised here. No dependency installation was performed.
+
+## WP4/WP5 source verification
+
+Before the controlled outer-validation run, the implementation passed these local
+checks:
+
+- `PYTHONPATH=src pytest -q`: **126 passed in 1.67s**.
+- `ruff check .`: all checks passed (Ruff 0.17.2).
+- `ruff format --check .`: 33 files already formatted.
+- `git diff --check`: passed.
+- `python -m pip check`: no broken requirements.
+
+Ruff was installed into the session's Python environment from the existing locked
+dev requirement because the executable was not present; `pyproject.toml` and
+`requirements-dev.lock` remain unchanged. The controlled seven-model result is
+recorded in the [WP4/WP5 outer-validation report](experiments/wp4-wp5-outer-validation.md)
+and its JSON companion.

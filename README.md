@@ -4,14 +4,14 @@
   <img src="https://github.com/OmkarSolat-17/Movie-Recommendation-System/actions/workflows/ci.yml/badge.svg" alt="CI">
   <img src="https://img.shields.io/badge/Python-3.11+-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
   <img src="https://img.shields.io/badge/Tests-Passing-2EA44F?style=flat-square&logo=pytest" alt="Tests">
-  <img src="https://img.shields.io/badge/Models-6-blueviolet?style=flat-square" alt="Models">
+  <img src="https://img.shields.io/badge/Models-7%20%281%20opt--in%29-blueviolet?style=flat-square" alt="Models (six defaults plus optional Explicit MF)">
   <img src="https://img.shields.io/badge/License-MIT-yellow?style=flat-square" alt="License">
   <img src="https://img.shields.io/badge/Metrics-RMSE%20%7C%20NDCG%40K%20%7C%20P%40K-orange?style=flat-square" alt="Metrics">
 </p>
 
 <p align="center">
-  <b>Compare 6 recommendation algorithms under a leakage-safe evaluation protocol.</b><br>
-  SVD · TF-IDF · Hybrid · Popularity · Item Mean · Global Mean<br>
+  <b>Compare 6 default recommendation algorithms, with an optional Explicit MF model.</b><br>
+  SVD · TF-IDF · Hybrid · Popularity · Item Mean · Global Mean · Explicit MF (opt-in)<br>
   <sub>Reproducible. CPU-only. No data download needed to try the demo.</sub>
 </p>
 
@@ -25,7 +25,7 @@
 
 ## 📊 Results
 
-> ⚠️ These are **synthetic smoke-test results** — not a real benchmark. Run with MovieLens 100K for meaningful numbers. The point is that all 6 models are evaluated identically, on the same split, with no data leakage.
+> ⚠️ These are **synthetic smoke-test results** — not a real benchmark. This historical table covers the six default models only; the opt-in Explicit MF model is not included. Run with MovieLens 100K for meaningful numbers. The point is that the listed models are evaluated identically, on the same split, with no data leakage.
 
 | Model | RMSE | MAE | Precision@3 | Recall@3 | NDCG@3 |
 |:------|----:|----:|------------:|---------:|-------:|
@@ -81,8 +81,8 @@
 
 1. 📥 **Load & Validate** — Parse MovieLens `u.data` and `u.item`, reject malformed entries, validate genre flags
 2. ✂️ **Split** — The default is a two-way temporal or seeded-random split. Opt-in selection uses chronological train/validation/test partitions.
-3. 🧠 **Fit** — The default fits all six models on train. Selection mode compares defaults on train/validation, freezes the winner, then refits only it on train + validation.
-4. 📊 **Evaluate** — The default compares all six on its holdout. Selection mode evaluates all six on validation and the frozen winner only on test.
+3. 🧠 **Fit** — The default fits all six legacy models on train; `--include-explicit-mf` adds the fixed seventh model. Selection mode compares six or seven candidates on train/validation, freezes the winner, then refits only it on train + validation.
+4. 📊 **Evaluate** — The default compares six or, with the opt-in, seven models on its holdout. Selection mode evaluates the chosen candidate set on validation and the frozen winner only on test.
 5. 📝 **Report** — Export JSON (full precision) + Markdown; selection reports keep validation comparisons and the single final test result separate.
 
 ---
@@ -123,6 +123,23 @@ movie-recommender --data-dir data/ml-100k --split temporal \
 python main.py --data-dir data/ml-100k
 ```
 
+### Include Explicit MF (opt-in)
+
+Existing runs continue to compare the same six default models. Add the frozen
+Explicit MF recommender to a comparison with:
+
+```bash
+movie-recommender --data-dir data/ml-100k --include-explicit-mf \
+  --output artifacts/seven-models.json --markdown artifacts/seven-models.md
+```
+
+The same flag includes Explicit MF in validation-based model selection when paired
+with `--select-on-validation`. Its parameters stay frozen (10 factors, learning rate
+0.002, bias regularization 0.01, factor regularization 0.1, seed 42, initialization
+standard deviation 0.01, one epoch); the legacy `--factors` and `--alpha` flags do
+not retune it. See [the model note](docs/explicit-mf.md) for the objective, score and
+prediction behavior, cold starts, limitations, and controlled-run command.
+
 ### Opt in to validation-based model selection
 
 The original two-way CLI remains the default. To compare the six existing default
@@ -144,9 +161,10 @@ can differ; the JSON/Markdown report records the realized counts and proportions
 
 ## 🧠 Models
 
-The default two-way run evaluates **all 6 models** on the same holdout. In opt-in
-selection mode, all six are compared on validation and only the frozen winner is
-evaluated on test. Both use the same full-catalog candidate policy:
+The default two-way run evaluates the six legacy models on the same holdout;
+`--include-explicit-mf` adds Explicit MF. Selection mode compares the six default
+candidates or seven when that flag is set, then evaluates only the frozen winner on
+test. Both workflows use the same full-catalog candidate policy:
 
 | Model | Approach | Rating Error? |
 |:------|:---------|:------------:|
@@ -156,11 +174,12 @@ evaluated on test. Both use the same full-catalog candidate policy:
 | **SVD** | Truncated SVD of zero-filled training matrix, clipped to [1, 5] | ✅ |
 | **Content** | Cosine similarity of rating-weighted user genre profile × movie TF-IDF | ✅ |
 | **Hybrid** | `α × SVD + (1-α) × Content` (default α = 0.7) | ✅ |
+| **Explicit MF (opt-in)** | Observed-only bias + latent-factor model; frozen one-epoch config | ✅ |
 
 **Key design decisions:**
 - IDs are dictionary-mapped independently for users and movies — never inferred with `id - 1`
 - Non-contiguous IDs and shuffled catalog order are supported
-- Unknown users fall back to training item means; unknown items to global mean
+- Legacy-model unknown users fall back to training item means and unknown items to the global mean; Explicit MF uses its learned bias-only cold-start fallback (see [the model note](docs/explicit-mf.md))
 - Training-seen items are always excluded from recommendations
 - Score ties use ascending movie ID
 

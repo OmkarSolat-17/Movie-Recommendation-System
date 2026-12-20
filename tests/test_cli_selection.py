@@ -106,6 +106,80 @@ def test_opt_in_cli_selects_before_one_test_evaluation_and_separates_reports(
     capsys.readouterr()
 
 
+def test_two_way_cli_includes_frozen_explicit_mf_only_when_requested(
+    monkeypatch, tmp_path, frames, capsys
+):
+    ratings, movies = frames
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    (data_dir / "u.data").write_text("synthetic hash input", encoding="utf-8")
+    (data_dir / "u.item").write_text("synthetic catalog hash input", encoding="utf-8")
+    monkeypatch.setattr(cli, "load_movielens", lambda _: (ratings.copy(), movies.copy()))
+    output = tmp_path / "results.json"
+    markdown = tmp_path / "results.md"
+
+    cli.main(
+        [
+            "--data-dir",
+            str(data_dir),
+            "--output",
+            str(output),
+            "--markdown",
+            str(markdown),
+            "--include-explicit-mf",
+        ]
+    )
+
+    report = json.loads(output.read_text(encoding="utf-8"))
+    expected_kinds = {*cli.MODELS, "explicit_mf"}
+    assert set(report["models"]) == expected_kinds
+    assert report["config"]["include_explicit_mf"] is True
+    assert report["model_configurations"]["explicit_mf"] == {
+        "n_factors": 10,
+        "learning_rate": 0.002,
+        "lambda_bias": 0.01,
+        "lambda_factor": 0.1,
+        "seed": 42,
+        "init_std": 0.01,
+        "epochs": 1,
+    }
+    assert "explicit_mf" in markdown.read_text(encoding="utf-8")
+    capsys.readouterr()
+
+
+def test_validation_selection_cli_can_include_explicit_mf_and_records_its_config(
+    monkeypatch, tmp_path, frames, capsys
+):
+    ratings, movies = _selection_data(frames)
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    (data_dir / "u.data").write_text("synthetic hash input", encoding="utf-8")
+    (data_dir / "u.item").write_text("synthetic catalog hash input", encoding="utf-8")
+    monkeypatch.setattr(cli, "load_movielens", lambda _: (ratings.copy(), movies.copy()))
+    output = tmp_path / "selection.json"
+    markdown = tmp_path / "selection.md"
+
+    cli.main(
+        [
+            "--data-dir",
+            str(data_dir),
+            "--output",
+            str(output),
+            "--markdown",
+            str(markdown),
+            "--select-on-validation",
+            "--include-explicit-mf",
+        ]
+    )
+
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert set(report["validation_comparisons"]) == {*cli.MODELS, "explicit_mf"}
+    assert report["model_configurations"]["explicit_mf"]["epochs"] == 1
+    assert report["model_configurations"]["explicit_mf"]["n_factors"] == 10
+    assert "All 7 model configurations" in markdown.read_text(encoding="utf-8")
+    capsys.readouterr()
+
+
 def test_selection_cli_rejects_nondefault_model_configuration(tmp_path, capsys):
     with pytest.raises(SystemExit) as error:
         cli.main(

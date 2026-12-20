@@ -152,6 +152,37 @@ def test_selection_uses_unrounded_validation_ndcg(monkeypatch, frames):
     assert outcome.frozen_selection.selection_score == scores["svd"]
 
 
+def test_explicit_mf_is_an_opt_in_selection_candidate_with_frozen_configuration(
+    monkeypatch, frames
+):
+    _, movies, train, validation, _ = _partitioned_data(frames)
+    monkeypatch.setattr(
+        selection,
+        "evaluate",
+        lambda model, interactions, **kwargs: {
+            "ndcg@10": 0.9 if model.kind == "explicit_mf" else 0.5
+        },
+    )
+
+    outcome = selection.train_validate_select_refit(
+        train, validation, movies, include_explicit_mf=True
+    )
+
+    assert set(outcome.validation_comparisons) == set(selection.ALL_MODEL_KINDS)
+    assert outcome.frozen_selection.model_kind == "explicit_mf"
+    assert dict(outcome.frozen_selection.configuration) == {
+        "n_factors": 10,
+        "learning_rate": 0.002,
+        "lambda_bias": 0.01,
+        "lambda_factor": 0.1,
+        "seed": 42,
+        "init_std": 0.01,
+        "epochs": 1,
+    }
+    assert outcome.refitted_model.kind == "explicit_mf"
+    assert outcome.refitted_model.explicit_mf.epochs_trained == 1
+
+
 @pytest.mark.parametrize("empty_validation", [False, True])
 def test_empty_validation_ranking_cohort_fails_without_fitting(
     monkeypatch, frames, empty_validation

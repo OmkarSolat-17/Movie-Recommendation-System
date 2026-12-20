@@ -5,9 +5,24 @@ from sklearn.decomposition import TruncatedSVD
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.preprocessing import normalize
 
+from .explicit_mf import ExplicitMF, ExplicitMFConfig
+
+LEGACY_MODEL_KINDS = ("global_mean", "item_mean", "popularity", "svd", "content", "hybrid")
+EXPLICIT_MODEL_KIND = "explicit_mf"
+MODEL_KINDS = (*LEGACY_MODEL_KINDS, EXPLICIT_MODEL_KIND)
+EXPLICIT_MF_FROZEN_CONFIG = ExplicitMFConfig(
+    n_factors=10,
+    learning_rate=0.002,
+    lambda_bias=0.01,
+    lambda_factor=0.1,
+    epochs=1,
+    seed=42,
+    init_std=0.01,
+)
+
 
 class Recommender:
-    """Global mean, item mean, popularity, SVD, content, and hybrid scorers.
+    """Global mean, item mean, popularity, SVD, content, hybrid, and Explicit MF.
 
     SVD reconstructs the zero-filled TRAIN matrix only. Content profiles are
     rating-weighted genre vectors. Hybrid combines rating-scale SVD and content
@@ -15,11 +30,13 @@ class Recommender:
     """
 
     def __init__(self, kind="hybrid", factors=20, seed=42, alpha=0.7):
-        if kind not in {"global_mean", "item_mean", "popularity", "svd", "content", "hybrid"}:
+        if kind not in MODEL_KINDS:
             raise ValueError("Unknown model kind")
         if factors < 1 or not 0 <= alpha <= 1:
             raise ValueError("factors must be positive and alpha must be in [0, 1]")
         self.kind, self.factors, self.seed, self.alpha = kind, factors, seed, alpha
+        if kind == EXPLICIT_MODEL_KIND:
+            self.explicit_mf_config = EXPLICIT_MF_FROZEN_CONFIG
 
     def fit(self, train, movies):
         if train.empty:
@@ -40,6 +57,18 @@ class Recommender:
             train.groupby("movie_id").size().reindex(self.movie_ids, fill_value=0).to_numpy()
         )
         self.seen = {uid: set(group.movie_id) for uid, group in train.groupby("user_id")}
+        if self.kind == EXPLICIT_MODEL_KIND:
+            self.explicit_mf_config = EXPLICIT_MF_FROZEN_CONFIG
+            self.explicit_mf = ExplicitMF(self.explicit_mf_config).fit(
+                train, epochs=self.explicit_mf_config.epochs
+            )
+            self._explicit_catalog_item_rows = np.fromiter(
+                (self.explicit_mf.item_index.get(movie_id, -1) for movie_id in self.movie_ids),
+                dtype=np.int64,
+                count=len(self.movie_ids),
+            )
+            return self
+
         matrix = np.zeros((len(self.user_ids), len(self.movie_ids)))
         for row in train.itertuples():
             matrix[self.user_index[row.user_id], self.item_index[row.movie_id]] = row.rating
@@ -64,6 +93,8 @@ class Recommender:
 
     def scores(self, user_id):
         """Return catalog-aligned scores; unknown users fall back to item means."""
+        if self.kind == EXPLICIT_MODEL_KIND:
+            return self._explicit_scores(user_id)
         if user_id not in self.user_index:
             return self.item_means.copy()
         if self.kind == "global_mean":
@@ -80,8 +111,31 @@ class Recommender:
             return content
         return self.alpha * np.clip(self.cf[row], 1, 5) + (1 - self.alpha) * content
 
+    def _explicit_scores(self, user_id):
+        """Score the full catalog with WP1 raw-score and cold-start behavior."""
+        model = self.explicit_mf
+        result = np.full(len(self.movie_ids), model.mean, dtype=np.float64)
+        user_row = model.user_index.get(user_id)
+        if user_row is not None:
+            result += model.user_bias[user_row]
+        known_items = self._explicit_catalog_item_rows >= 0
+        item_rows = self._explicit_catalog_item_rows[known_items]
+        result[known_items] += model.item_bias[item_rows]
+        if user_row is not None:
+            result[known_items] += model.item_factors[item_rows] @ model.user_factors[user_row]
+        return result
+
+    def score(self, user_id, movie_id):
+        """Return one catalog ranking score, raw for ExplicitMF."""
+        if self.kind == EXPLICIT_MODEL_KIND:
+            return self.explicit_mf.score(user_id, movie_id)
+        index = self.item_index.get(movie_id)
+        return float(self.mean) if index is None else float(self.scores(user_id)[index])
+
     def predict(self, user_id, movie_id):
         """Predict an observed pair; unknown items fall back to training global mean."""
+        if self.kind == EXPLICIT_MODEL_KIND:
+            return self.explicit_mf.predict(user_id, movie_id)
         index = self.item_index.get(movie_id)
         return self.mean if index is None else float(self.scores(user_id)[index])
 

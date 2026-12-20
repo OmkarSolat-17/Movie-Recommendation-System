@@ -10,10 +10,15 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from . import models
 from .evaluation import evaluate
-from .models import Recommender
 
-MODEL_KINDS = ("global_mean", "item_mean", "popularity", "svd", "content", "hybrid")
+MODEL_KINDS = models.LEGACY_MODEL_KINDS
+EXPLICIT_MODEL_KIND = models.EXPLICIT_MODEL_KIND
+ALL_MODEL_KINDS = models.MODEL_KINDS
+# Keep the selection module's original model-class alias for integrations/tests.
+Recommender = models.Recommender
+
 SELECTION_K = 10
 SELECTION_METRIC = "ndcg@10"
 RELEVANCE_THRESHOLD = 4
@@ -61,15 +66,19 @@ class SelectionOutcome:
     refitted_model: Recommender
 
 
-def train_validate_select_refit(train, validation, movies):
+def train_validate_select_refit(train, validation, movies, *, include_explicit_mf=False):
     """Compare defaults on validation, freeze the winner, then refit on train + validation.
 
     This API intentionally accepts no test partition. All candidates are fitted
     on ``train`` and evaluated on ``validation`` with fixed NDCG@10 and rating
     relevance threshold 4. Exact metric ties are resolved by ascending lexical
     model identifier. Only the selected model/configuration is then refitted on the
-    concatenated train and validation data.
+    concatenated train and validation data. ExplicitMF is an opt-in candidate and
+    always uses its frozen WP3 configuration.
     """
+    if not isinstance(include_explicit_mf, bool):
+        raise TypeError("include_explicit_mf must be a bool")
+    model_kinds = ALL_MODEL_KINDS if include_explicit_mf else MODEL_KINDS
     if validation.empty:
         raise ValueError("Model selection requires non-empty validation interactions")
     if not (validation["rating"] >= RELEVANCE_THRESHOLD).any():
@@ -80,13 +89,25 @@ def train_validate_select_refit(train, validation, movies):
 
     validation_comparisons = {}
     configurations = {}
-    for kind in MODEL_KINDS:
+    for kind in model_kinds:
         model = Recommender(kind)
-        configurations[kind] = (
-            ("factors", model.factors),
-            ("seed", model.seed),
-            ("alpha", model.alpha),
-        )
+        if kind == EXPLICIT_MODEL_KIND:
+            config = model.explicit_mf_config
+            configurations[kind] = (
+                ("n_factors", config.n_factors),
+                ("learning_rate", config.learning_rate),
+                ("lambda_bias", config.lambda_bias),
+                ("lambda_factor", config.lambda_factor),
+                ("seed", config.seed),
+                ("init_std", config.init_std),
+                ("epochs", config.epochs),
+            )
+        else:
+            configurations[kind] = (
+                ("factors", model.factors),
+                ("seed", model.seed),
+                ("alpha", model.alpha),
+            )
         model.fit(train, movies)
         metrics = evaluate(
             model,
@@ -103,7 +124,7 @@ def train_validate_select_refit(train, validation, movies):
         validation_comparisons[kind] = metrics
 
     selected_kind = min(
-        MODEL_KINDS,
+        model_kinds,
         key=lambda kind: (-float(validation_comparisons[kind][SELECTION_METRIC]), kind),
     )
     frozen_selection = FrozenSelection(
@@ -117,8 +138,11 @@ def train_validate_select_refit(train, validation, movies):
     )
 
     train_validation = pd.concat([train, validation], ignore_index=True)
-    refitted_model = Recommender(
-        frozen_selection.model_kind,
-        **dict(frozen_selection.configuration),
-    ).fit(train_validation, movies)
+    if selected_kind == EXPLICIT_MODEL_KIND:
+        refitted_model = Recommender(EXPLICIT_MODEL_KIND).fit(train_validation, movies)
+    else:
+        refitted_model = Recommender(
+            frozen_selection.model_kind,
+            **dict(frozen_selection.configuration),
+        ).fit(train_validation, movies)
     return SelectionOutcome(validation_comparisons, frozen_selection, refitted_model)

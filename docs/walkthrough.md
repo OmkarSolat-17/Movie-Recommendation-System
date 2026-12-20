@@ -1,5 +1,11 @@
 # From a clean checkout to an inspectable recommendation experiment
 
+> **WP4/WP5 update:** six existing models remain the CLI default. A frozen
+> Explicit MF recommender is available as an opt-in with `--include-explicit-mf`;
+> the model, one-epoch configuration, cold starts, and limitations are described in
+> [explicit-mf.md](explicit-mf.md). The separate controlled outer-validation runner
+> and provenance rules are documented there and in its generated report.
+
 This walkthrough is designed for classmates and developers who want to inspect
 an offline recommender, not just see a claimed accuracy number.
 
