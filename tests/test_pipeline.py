@@ -83,6 +83,38 @@ def test_ranking_and_rating_metrics_by_hand(frames):
         evaluate(model, test.iloc[:0])
 
 
+def test_validation_metrics_are_partition_labeled_and_legacy_test_call_is_unchanged(frames):
+    ratings, movies = frames
+    train, held_out = split_interactions(ratings)
+    model = Recommender("item_mean").fit(train, movies)
+
+    test_metrics = evaluate(model, held_out)
+    legacy_keyword_metrics = evaluate(model, test=held_out)
+    validation_metrics = evaluate(model, held_out, partition="validation")
+
+    assert test_metrics == legacy_keyword_metrics
+    assert test_metrics["test_interactions"] == len(held_out)
+    assert test_metrics["test_users"] == held_out.user_id.nunique()
+    assert validation_metrics["validation_interactions"] == len(held_out)
+    assert validation_metrics["validation_users"] == held_out.user_id.nunique()
+    assert "test_interactions" not in validation_metrics
+    assert "test_users" not in validation_metrics
+    for metric in (
+        "rmse",
+        "mae",
+        "ranking_users",
+        "precision@10",
+        "recall@10",
+        "ndcg@10",
+    ):
+        assert validation_metrics[metric] == test_metrics[metric]
+
+    with pytest.raises(ValueError, match="Train/validation overlap"):
+        evaluate(model, train, partition="validation")
+    with pytest.raises(ValueError, match="partition"):
+        evaluate(model, held_out, partition="train")
+
+
 @pytest.mark.parametrize("problem", ["duplicate", "missing_movie", "range", "nan", "fractional"])
 def test_validation_rejects_bad_data(frames, problem):
     ratings, movies = frames
