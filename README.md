@@ -80,10 +80,10 @@
 **The Pipeline in 5 Steps:**
 
 1. 📥 **Load & Validate** — Parse MovieLens `u.data` and `u.item`, reject malformed entries, validate genre flags
-2. ✂️ **Split** — Temporal split (train on past, test on future) or random with seeded generator
-3. 🧠 **Fit** — Train 6 models on **training data only** — no leakage from test ratings
-4. 📊 **Evaluate** — RMSE/MAE for rating prediction; Precision@K, Recall@K, NDCG@K for full-catalog ranking
-5. 📝 **Report** — Export JSON (full precision) + Markdown (human-readable comparison table)
+2. ✂️ **Split** — The default is a two-way temporal or seeded-random split. Opt-in selection uses chronological train/validation/test partitions.
+3. 🧠 **Fit** — The default fits all six models on train. Selection mode compares defaults on train/validation, freezes the winner, then refits only it on train + validation.
+4. 📊 **Evaluate** — The default compares all six on its holdout. Selection mode evaluates all six on validation and the frozen winner only on test.
+5. 📝 **Report** — Export JSON (full precision) + Markdown; selection reports keep validation comparisons and the single final test result separate.
 
 ---
 
@@ -123,11 +123,30 @@ movie-recommender --data-dir data/ml-100k --split temporal \
 python main.py --data-dir data/ml-100k
 ```
 
+### Opt in to validation-based model selection
+
+The original two-way CLI remains the default. To compare the six existing default
+configurations on validation and reserve test for the selected model, run:
+
+```bash
+movie-recommender --data-dir data/ml-100k --select-on-validation \
+  --validation-fraction 0.15 --test-fraction 0.15 \
+  --output artifacts/selection.json --markdown artifacts/selection.md
+```
+
+This mode fixes selection to raw NDCG@10 with relevance threshold 4. It uses the
+existing defaults (`factors=20`, `seed=42`, `alpha=0.7`); model-configuration,
+metric, threshold, and split-strategy overrides that would change the protocol are
+rejected. The split fractions are per-user targets, so actual aggregate proportions
+can differ; the JSON/Markdown report records the realized counts and proportions.
+
 ---
 
 ## 🧠 Models
 
-Every run evaluates **all 6 models** on the same split and candidate catalog:
+The default two-way run evaluates **all 6 models** on the same holdout. In opt-in
+selection mode, all six are compared on validation and only the frozen winner is
+evaluated on test. Both use the same full-catalog candidate policy:
 
 | Model | Approach | Rating Error? |
 |:------|:---------|:------------:|
@@ -151,24 +170,64 @@ Every run evaluates **all 6 models** on the same split and candidate catalog:
 
 ### Splitting
 
-1. **Temporal split** (default): hold out the latest `ceil(n × fraction)` events per user, keeping at least one training event. Single-event users are training-only. Timestamp ties break by movie ID.
-2. **Random split**: stable ordering with a seeded generator.
+The default CLI preserves the existing **two-way** behavior: per-user temporal
+holdout, or seeded random holdout when requested. `--select-on-validation` opts into
+the implemented `split_train_validation_test()` chronological split. Its default
+validation and test targets are 0.15 each (70/15/15 targets overall); partitions
+are rounded per user, and short-history rules can change the realized aggregate
+shares. The report records actual interaction counts and proportions. This is a
+per-user temporal split, **not** a global cutoff.
 
-### Fitting
+### Validation-based model selection (opt-in)
 
-All rating-derived state, SVD factors, and content profiles are fit from **training ratings only**. Genre TF-IDF uses the supplied catalog (a transductive metadata assumption, not a fit on held-out ratings). SVD never transforms a test matrix. Evaluation rejects overlapping train/test user/movie pairs.
+The selection workflow follows **Load → Split → Train → Validate → Select → Freeze →
+Refit → Test → Report**:
 
-### Rating Metrics
+1. Fit each of the six existing models on train only, using current defaults
+   (`factors=20`, `seed=42`, `alpha=0.7`); no grid search or model changes.
+2. Evaluate all six on validation with full-catalog candidates and fixed binary
+   macro NDCG@10, where a held-out rating of at least 4 is relevant.
+3. Select using the unrounded validation NDCG@10. Exact ties go to the
+   lexicographically smallest model identifier. If validation has no user with a
+   relevant item, fail clearly without selecting a fallback.
+4. Freeze model identity, configuration, score, metric, threshold, tie-break rule,
+   and candidate policy in the JSON report.
+5. Refit only that frozen configuration on train + validation, then evaluate it
+   once on untouched test. No competing test scores are used for comparisons.
 
-RMSE and MAE use only observed held-out pairs and the actual named model's predictions. There is no mislabeled "hybrid RMSE" from SVD outputs.
+`--k`, model parameters, threshold, and split strategy are fixed to the approved
+protocol in selection mode. The `--validation-fraction` and `--test-fraction`
+options control per-user split targets; changing them does not expose test scores to
+selection.
 
-### Ranking Metrics
+### Fitting and candidate catalog
 
-Rank the **entire catalog minus training-seen items**, without negative sampling. Held-out ratings ≥ the relevance threshold (default 4) are relevant. Macro-average Precision@K, Recall@K, and binary NDCG@K across test users with at least one relevant item.
+For validation comparisons, all rating-derived state is fit from train only. The
+selected model's final fit uses train + validation. Test interactions are never
+passed to fitting or selection. Genre TF-IDF uses the supplied catalog metadata;
+that metadata is treated as **static and available at fit time**, including for
+movies whose interactions occur later. This is a transductive/static-catalog
+assumption, not a global as-of catalog simulation.
+
+Recommendations rank the full supplied catalog minus items the user has seen in the
+model's fitting partition. Thus validation candidates exclude train-seen items;
+final test candidates exclude train+validation-seen items. There is no negative
+sampling. The evaluator rejects overlap between the relevant fit history and the
+partition being evaluated.
+
+### Rating and ranking metrics
+
+RMSE and MAE use only observed held-out pairs and the actual named model's
+predictions. Popularity counts have no rating error. For ranking, held-out ratings
+at or above the relevance threshold are relevant (default 4; fixed at 4 in
+selection mode). Precision@K, Recall@K, and binary NDCG@K are macro-averaged over
+users with at least one relevant held-out item.
 
 - **Precision** divides by K even if fewer candidates exist
 - **Recall** divides by the user's held-out relevant count
 - **Ideal DCG** uses `min(K, relevant_count)`
+- Users without relevant items are excluded from ranking averages and counted
+  separately from the eligible `ranking_users` cohort
 
 ---
 
@@ -179,7 +238,7 @@ Rank the **entire catalog minus training-seen items**, without negative sampling
 - Content score scaling is heuristic, not calibrated.
 - Dense user-item score matrices are used for MovieLens 100K-scale experiments — not intended for million-user production catalogs.
 - Unobserved items are not known negatives. Offline ranking scores reflect exposure bias.
-- **No validation/tuning loop is included.** Defaults are fixed, not optimized. If tuning factors, alpha, or thresholds, introduce a separate validation split and keep test data untouched.
+- The opt-in workflow selects among the six default model kinds; it does **not** tune factors, alpha, or thresholds. Defaults have not been optimized. Any future tuning must happen on validation, with the test partition kept untouched.
 - **No quality improvement over baselines is asserted.**
 
 ---
@@ -190,9 +249,10 @@ Rank the **entire catalog minus training-seen items**, without negative sampling
 src/movie_recommender/
   data.py          # MovieLens input validation and interaction splits
   models.py        # Explicit ID maps and six train-only scorers
-  evaluation.py    # Observed-pair errors and full-catalog ranking
-  cli.py           # Configuration, comparison and JSON reports
-  reporting.py     # Shareable Markdown tables from actual evaluation results
+  evaluation.py    # Partition-labeled errors and full-catalog ranking metrics
+  selection.py     # Validation-only selection, freeze, and train+validation refit
+  cli.py           # Legacy comparison and opt-in validation-selection workflows
+  reporting.py     # Separate validation and selected-test Markdown summaries
 
 examples/
   make_demo.py     # Generates synthetic smoke-test data
@@ -204,7 +264,9 @@ docs/
 
 tests/
   conftest.py      # Shared fixtures
-  test_pipeline.py # Split, model, evaluation, and CLI tests
+  test_pipeline.py # Split, model, evaluation, and legacy CLI tests
+  test_selection.py # Selection, freeze/refit, ties, edge cases, and leakage guards
+  test_cli_selection.py # Three-way CLI ordering and report separation
   test_genre_validation.py  # Genre flag validation tests
   test_reporting.py         # Markdown reporting tests
 
@@ -236,7 +298,10 @@ CI runs these commands on **Python 3.11 and 3.12** without downloading data. Tes
 - ✅ Malformed data rejection
 - ✅ Hand-calculated metric verification
 - ✅ Latin-1 loading
-- ✅ Repeatable CLI output
+- ✅ Repeatable legacy two-way CLI output
+- ✅ Validation-only selection, deterministic ties, and empty-cohort failure
+- ✅ Test-rating invariance, train-only candidate fits, and train+validation refit
+- ✅ Final test evaluation ordering and validation/test report separation
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidance and [docs/validation.md](docs/validation.md) for locally executed checks.
 

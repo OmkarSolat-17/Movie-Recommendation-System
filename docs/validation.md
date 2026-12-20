@@ -54,3 +54,20 @@ Executed locally with Python 3.11 and the pinned dependencies:
 Reporting tests check missing versus zero metrics, external-title escaping, and
 Markdown generation through the real CLI. No new MovieLens benchmark or local
 Python 3.12 run was performed for this follow-up. Hosted CI results are separate.
+
+## Milestone 1.2 staged verification (2026-12-18)
+
+The following were focused local checks at individual implementation stages, not
+the final full-regression result:
+
+| Stage | Focused command/result |
+| --- | --- |
+| Evaluation API | `pytest -q tests/test_pipeline.py`: 23 passed |
+| Selection and refit | `pytest -q tests/test_selection.py`: 6 passed |
+| CLI integration | Four focused test modules: 32 passed; CLI `--help` exited 0 |
+| Report rendering | `pytest -q tests/test_reporting.py tests/test_cli_selection.py`: 4 passed |
+
+Ruff lint and format checks passed at each stage. The final full-suite result, final
+working-tree/commit review, and any real-data experiment (if available) are recorded
+separately after the final regression stage. These staged checks used synthetic test
+fixtures; they are not a real MovieLens benchmark.

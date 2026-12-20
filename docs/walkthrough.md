@@ -62,10 +62,31 @@ configuration and unrounded measurements. Do not replace the synthetic example's
 label with “MovieLens” unless those results actually came from MovieLens inputs.
 No real-data experiment was executed for this walkthrough.
 
-Per-user temporal splitting is not a global deployment-time cutoff. Dense matrices
-are intended for small experiments; metadata availability is assumed. The README
-explains candidate construction, metric denominators and further limitations.
-Use a separate validation set if selecting hyperparameters rather than tuning on test scores.
+### Use the opt-in validation-selection workflow
+
+To select one of the six existing default models without comparing candidates on
+test, run:
+
+```bash
+movie-recommender --data-dir data/ml-100k --select-on-validation \
+  --validation-fraction 0.15 --test-fraction 0.15 \
+  --output artifacts/selection.json --markdown artifacts/selection.md
+```
+
+The run fits all candidates on train, selects by unrounded validation NDCG@10 at
+relevance threshold 4, freezes the winner/configuration and refits that winner on
+train + validation before one final test evaluation. The report has separate
+validation-comparison and selected-model test sections. It also records realized
+partition counts and proportions: per-user rounding and short histories mean these
+may differ from the target fractions. A validation set with no relevant user fails
+rather than choosing a fallback. Do not alter selection choices after inspecting
+test metrics.
+
+Per-user temporal splitting is not a global deployment-time cutoff. Candidate
+ranking uses the full supplied catalog minus items seen during fitting, and assumes
+catalog metadata is static and available at fit time. Dense matrices are intended
+for small experiments; the README explains metric denominators and further
+limitations.
 
 ## 5. Reproduce the checks and offer useful feedback
 

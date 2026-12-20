@@ -26,3 +26,74 @@ def test_markdown_metrics_missing_values_and_escaping():
     assert "SHA-256 u.data | abc" in text
     assert "smoke tests" in text
     assert "<script>" not in text
+
+
+def test_validation_selection_markdown_separates_all_comparisons_from_one_test_result():
+    model_kinds = ["global_mean", "item_mean", "popularity", "svd", "content", "hybrid"]
+    validation = {
+        name: {
+            "validation_interactions": 20,
+            "validation_users": 8,
+            "rmse": None if name == "popularity" else 0.5,
+            "mae": None if name == "popularity" else 0.4,
+            "ranking_users": 6,
+            "precision@10": 0.2,
+            "recall@10": 0.3,
+            "ndcg@10": 0.712349123456789,
+        }
+        for name in model_kinds
+    }
+    report = {
+        "config": {"k": 10, "user_id": 51, "select_on_validation": True},
+        "environment": {"python": "3.12"},
+        "data_sha256": {"u.data": "abc123"},
+        "split_protocol": {
+            "method": "per_user_chronological",
+            "validation_fraction_target": 0.15,
+            "test_fraction_target": 0.15,
+        },
+        "partitions": {
+            "train": {"interactions": 70, "interaction_proportion": 0.7, "users": 10},
+            "validation": {"interactions": 20, "interaction_proportion": 0.2, "users": 8},
+            "test": {"interactions": 10, "interaction_proportion": 0.1, "users": 5},
+        },
+        "validation_comparisons": validation,
+        "selection": {
+            "model_kind": "svd",
+            "configuration": {"factors": 20, "seed": 42, "alpha": 0.7},
+            "selection_metric": "ndcg@10",
+            "selection_score": 0.712349123456789,
+            "relevance_threshold": 4,
+            "candidate_policy": "full catalog minus fitted-seen items; static metadata",
+            "tie_breaker": "lexicographically smallest model identifier on exact ties",
+        },
+        "test_results": {
+            "test_interactions": 10,
+            "test_users": 5,
+            "ranking_users": 4,
+            "rmse": 0.876543,
+            "mae": 0.654321,
+            "precision@10": 0.1,
+            "recall@10": 0.2,
+            "ndcg@10": 0.345678,
+            "recommendations": [{"movie_id": 900, "title": "A|B\n<script>"}],
+        },
+    }
+
+    text = render_markdown(report)
+    validation_section, final_test_section = text.split(
+        "## Final test result — selected model only", maxsplit=1
+    )
+    final_test_section = final_test_section.split("## Reproducibility", maxsplit=1)[0]
+
+    assert "## Validation comparison" in validation_section
+    assert all(f"| {name}" in validation_section for name in model_kinds)
+    assert "svd **(selected)**" in validation_section
+    assert f"{report['selection']['selection_score']:.17g}" in validation_section
+    assert "Share of all interactions" in validation_section
+    assert "| train | 70 | 70.00% | 10 |" in validation_section
+    assert "No competing model test scores are reported." in final_test_section
+    assert "| RMSE | 0.876543 |" in final_test_section
+    assert "global_mean" not in final_test_section
+    assert "| 900 | A&#124;B &lt;script&gt; |" in final_test_section
+    assert "<script>" not in text
