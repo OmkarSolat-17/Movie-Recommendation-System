@@ -239,6 +239,87 @@ def test_continuing_training_matches_a_single_fit_for_the_same_epoch_count():
     assert continuous.training_objective() == staged.training_objective()
 
 
+def test_objective_gradients_match_central_finite_differences():
+    config = ExplicitMFConfig(
+        n_factors=2,
+        lambda_bias=0.23,
+        lambda_factor=0.37,
+        epochs=1,
+        seed=11,
+    )
+    model = ExplicitMF(config).fit(_ratings(), epochs=1)
+    model.user_bias[:] = [0.17, -0.21]
+    model.item_bias[:] = [-0.13, 0.29]
+    model.user_factors[:] = [[0.2, -0.3], [0.4, 0.1]]
+    model.item_factors[:] = [[-0.2, 0.5], [0.3, -0.4]]
+
+    raw_predictions = (
+        model.mean
+        + model.user_bias[model._user_rows]
+        + model.item_bias[model._item_rows]
+        + np.einsum(
+            "ij,ij->i",
+            model.user_factors[model._user_rows],
+            model.item_factors[model._item_rows],
+        )
+    )
+    errors = model._ratings - raw_predictions
+    analytic_gradients = {
+        "user_bias": np.array(
+            [
+                -errors[model._user_rows == row].sum() + config.lambda_bias * model.user_bias[row]
+                for row in range(len(model.user_bias))
+            ]
+        ),
+        "item_bias": np.array(
+            [
+                -errors[model._item_rows == row].sum() + config.lambda_bias * model.item_bias[row]
+                for row in range(len(model.item_bias))
+            ]
+        ),
+        "user_factors": np.vstack(
+            [
+                -np.einsum(
+                    "i,ij->j",
+                    errors[model._user_rows == row],
+                    model.item_factors[model._item_rows[model._user_rows == row]],
+                )
+                + config.lambda_factor * model.user_factors[row]
+                for row in range(len(model.user_factors))
+            ]
+        ),
+        "item_factors": np.vstack(
+            [
+                -np.einsum(
+                    "i,ij->j",
+                    errors[model._item_rows == row],
+                    model.user_factors[model._user_rows[model._item_rows == row]],
+                )
+                + config.lambda_factor * model.item_factors[row]
+                for row in range(len(model.item_factors))
+            ]
+        ),
+    }
+    parameters = {
+        "user_bias": model.user_bias,
+        "item_bias": model.item_bias,
+        "user_factors": model.user_factors,
+        "item_factors": model.item_factors,
+    }
+    epsilon = 1e-6
+
+    for name, values in parameters.items():
+        for index in np.ndindex(values.shape):
+            original = values[index]
+            values[index] = original + epsilon
+            objective_plus = model.training_objective()
+            values[index] = original - epsilon
+            objective_minus = model.training_objective()
+            values[index] = original
+            numerical = (objective_plus - objective_minus) / (2 * epsilon)
+            assert numerical == pytest.approx(analytic_gradients[name][index], rel=1e-5, abs=1e-6)
+
+
 def test_training_and_scoring_require_a_fitted_model():
     model = ExplicitMF()
     with pytest.raises(RuntimeError, match="Call fit"):

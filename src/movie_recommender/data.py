@@ -1,6 +1,8 @@
 """MovieLens loading, validation, and deterministic interaction splits."""
 
+import hashlib
 import math
+from dataclasses import dataclass
 from numbers import Number
 from pathlib import Path
 
@@ -103,63 +105,8 @@ def split_interactions(ratings, test_fraction=0.2, seed=42, strategy="temporal")
     return pd.concat(train, ignore_index=True), pd.concat(test, ignore_index=True)
 
 
-def split_train_validation_test(
-    ratings: pd.DataFrame,
-    validation_fraction: float = 0.15,
-    test_fraction: float = 0.15,
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Split interactions chronologically per user into train, validation, and test.
-
-    The training target is implicit: ``1 - validation_fraction - test_fraction``
-    (0.70 by default). Fractions are per-user targets; rounding can change the
-    aggregate proportions, which callers should calculate from the returned frames.
-    Rows are ordered by timestamp, with movie ID ascending as a
-    deterministic tie-breaker. Exact ties on user, timestamp, and movie ID are
-    rejected because the specified keys cannot order them deterministically. For
-    histories of at least three interactions, the validation and test counts are the
-    ceiling of their target fractions times the history length, with at least one in
-    each partition. If those counts would leave no training row, the larger holdout
-    is reduced one row at a time; ties reduce test first. Histories of one interaction
-    are train-only. Histories of two use the earliest row for training and the latest
-    for testing, with no validation row. These small-history rules apply regardless
-    of the target fractions. With defaults, histories of one through five rows
-    allocate as (train, validation, test): (1, 0, 0), (1, 0, 1), (1, 1, 1),
-    (2, 1, 1), and (3, 1, 1).
-
-    Returns three DataFrames in train, validation, test order. Original columns are
-    preserved, output indexes are reset, and the input DataFrame is not modified.
-    """
-    if not isinstance(ratings, pd.DataFrame):
-        raise TypeError("ratings must be a pandas DataFrame")
-    if ratings.empty:
-        raise ValueError("Cannot split empty ratings")
-
-    required_columns = ("user_id", "movie_id", "timestamp")
-    missing_columns = [column for column in required_columns if column not in ratings.columns]
-    if missing_columns:
-        missing = ", ".join(missing_columns)
-        raise ValueError(f"ratings is missing required columns: {missing}")
-    if ratings.loc[:, required_columns].isna().any().any():
-        raise ValueError("user_id, movie_id, and timestamp must not contain missing values")
-
-    def checked_fraction(name: str, value: object) -> float:
-        if isinstance(value, (bool, np.bool_, complex, np.complexfloating)) or not isinstance(
-            value, Number
-        ):
-            raise TypeError(f"{name} must be a real numeric fraction")
-        try:
-            fraction = float(value)
-        except (OverflowError, TypeError, ValueError) as exc:
-            raise ValueError(f"{name} must be a finite positive number") from exc
-        if not math.isfinite(fraction) or fraction <= 0:
-            raise ValueError(f"{name} must be a finite positive number")
-        return fraction
-
-    validation_fraction = checked_fraction("validation_fraction", validation_fraction)
-    test_fraction = checked_fraction("test_fraction", test_fraction)
-    if validation_fraction + test_fraction >= 1:
-        raise ValueError("validation_fraction and test_fraction must sum to less than 1")
-
+def _order_chronologically(ratings: pd.DataFrame) -> pd.DataFrame:
+    """Apply the shared timestamp-then-movie ordering and tie validation."""
     timestamps = ratings["timestamp"]
     if pd.api.types.is_bool_dtype(timestamps.dtype) or pd.api.types.is_complex_dtype(
         timestamps.dtype
@@ -221,8 +168,67 @@ def split_train_validation_test(
         )["_position"].to_numpy()
     except (TypeError, ValueError) as exc:
         raise ValueError("user_id, timestamp, and movie_id values must be sortable") from exc
+    return ratings.iloc[row_order]
 
-    ordered = ratings.iloc[row_order]
+
+def split_train_validation_test(
+    ratings: pd.DataFrame,
+    validation_fraction: float = 0.15,
+    test_fraction: float = 0.15,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Split interactions chronologically per user into train, validation, and test.
+
+    The training target is implicit: ``1 - validation_fraction - test_fraction``
+    (0.70 by default). Fractions are per-user targets; rounding can change the
+    aggregate proportions, which callers should calculate from the returned frames.
+    Rows are ordered by timestamp, with movie ID ascending as a
+    deterministic tie-breaker. Exact ties on user, timestamp, and movie ID are
+    rejected because the specified keys cannot order them deterministically. For
+    histories of at least three interactions, the validation and test counts are the
+    ceiling of their target fractions times the history length, with at least one in
+    each partition. If those counts would leave no training row, the larger holdout
+    is reduced one row at a time; ties reduce test first. Histories of one interaction
+    are train-only. Histories of two use the earliest row for training and the latest
+    for testing, with no validation row. These small-history rules apply regardless
+    of the target fractions. With defaults, histories of one through five rows
+    allocate as (train, validation, test): (1, 0, 0), (1, 0, 1), (1, 1, 1),
+    (2, 1, 1), and (3, 1, 1).
+
+    Returns three DataFrames in train, validation, test order. Original columns are
+    preserved, output indexes are reset, and the input DataFrame is not modified.
+    """
+    if not isinstance(ratings, pd.DataFrame):
+        raise TypeError("ratings must be a pandas DataFrame")
+    if ratings.empty:
+        raise ValueError("Cannot split empty ratings")
+
+    required_columns = ("user_id", "movie_id", "timestamp")
+    missing_columns = [column for column in required_columns if column not in ratings.columns]
+    if missing_columns:
+        missing = ", ".join(missing_columns)
+        raise ValueError(f"ratings is missing required columns: {missing}")
+    if ratings.loc[:, required_columns].isna().any().any():
+        raise ValueError("user_id, movie_id, and timestamp must not contain missing values")
+
+    def checked_fraction(name: str, value: object) -> float:
+        if isinstance(value, (bool, np.bool_, complex, np.complexfloating)) or not isinstance(
+            value, Number
+        ):
+            raise TypeError(f"{name} must be a real numeric fraction")
+        try:
+            fraction = float(value)
+        except (OverflowError, TypeError, ValueError) as exc:
+            raise ValueError(f"{name} must be a finite positive number") from exc
+        if not math.isfinite(fraction) or fraction <= 0:
+            raise ValueError(f"{name} must be a finite positive number")
+        return fraction
+
+    validation_fraction = checked_fraction("validation_fraction", validation_fraction)
+    test_fraction = checked_fraction("test_fraction", test_fraction)
+    if validation_fraction + test_fraction >= 1:
+        raise ValueError("validation_fraction and test_fraction must sum to less than 1")
+
+    ordered = _order_chronologically(ratings)
     train_parts = []
     validation_parts = []
     test_parts = []
@@ -253,3 +259,160 @@ def split_train_validation_test(
         pd.concat(validation_parts, ignore_index=True),
         pd.concat(test_parts, ignore_index=True),
     )
+
+
+@dataclass(frozen=True)
+class InnerChronologicalFold:
+    """One outer-training-only expanding fold with excluded later-row count."""
+
+    fold_id: str
+    train_fraction: float
+    validation_fraction: float
+    train: pd.DataFrame
+    validation: pd.DataFrame
+    excluded_interactions: int
+
+
+def split_expanding_chronological_folds(
+    outer_train: pd.DataFrame,
+) -> tuple[InnerChronologicalFold, ...]:
+    """Create 60/70/80-percent per-user chronological training prefixes.
+
+    Each validation window is the next target 15 percent of that user's history
+    within ``outer_train``. For histories of one row, that row is train-only. For
+    histories of two or more rows, the training prefix is ``floor(fraction * n)``
+    clipped to leave at least one validation row and at least one training row;
+    validation receives ``ceil(0.15 * n)`` rows, clipped to the remaining history.
+    Every still-later row is excluded from both partitions. Timestamp ties are
+    ordered by ascending movie ID, exactly as in
+    :func:`split_train_validation_test`.
+
+    Original columns and values are preserved, output indexes are reset, and the
+    input frame is not modified.
+    """
+    if not isinstance(outer_train, pd.DataFrame):
+        raise TypeError("outer_train must be a pandas DataFrame")
+    if outer_train.empty:
+        raise ValueError("Cannot split empty outer-training ratings")
+    required_columns = ("user_id", "movie_id", "timestamp")
+    missing_columns = [column for column in required_columns if column not in outer_train.columns]
+    if missing_columns:
+        missing = ", ".join(missing_columns)
+        raise ValueError(f"outer_train is missing required columns: {missing}")
+    if outer_train.loc[:, required_columns].isna().any().any():
+        raise ValueError("user_id, movie_id, and timestamp must not contain missing values")
+    if outer_train.duplicated(["user_id", "movie_id"]).any():
+        raise ValueError("Outer-training ratings contain duplicate user/movie interactions")
+
+    ordered = _order_chronologically(outer_train)
+    folds = []
+    validation_fraction = 0.15
+    for train_fraction, train_numerator, train_denominator in (
+        (0.60, 3, 5),
+        (0.70, 7, 10),
+        (0.80, 4, 5),
+    ):
+        train_parts = []
+        validation_parts = []
+        excluded_interactions = 0
+        for _, group in ordered.groupby("user_id", sort=False):
+            n_interactions = len(group)
+            if n_interactions == 1:
+                n_train = 1
+                n_validation = 0
+            else:
+                n_train = max(
+                    1,
+                    min(
+                        n_interactions - 1,
+                        train_numerator * n_interactions // train_denominator,
+                    ),
+                )
+                n_validation = min(
+                    n_interactions - n_train,
+                    max(1, (3 * n_interactions + 19) // 20),
+                )
+            validation_end = n_train + n_validation
+            train_parts.append(group.iloc[:n_train])
+            validation_parts.append(group.iloc[n_train:validation_end])
+            excluded_interactions += n_interactions - validation_end
+
+        folds.append(
+            InnerChronologicalFold(
+                fold_id=f"train_{int(train_fraction * 100):02d}_next_15",
+                train_fraction=train_fraction,
+                validation_fraction=validation_fraction,
+                train=pd.concat(train_parts, ignore_index=True),
+                validation=pd.concat(validation_parts, ignore_index=True),
+                excluded_interactions=excluded_interactions,
+            )
+        )
+    return tuple(folds)
+
+
+def load_movielens_outer_training(path: str | Path) -> tuple[pd.DataFrame, str]:
+    """Read only ratings assigned to the current chronological outer training set.
+
+    The MovieLens ``u.data`` rating column is intentionally omitted while the
+    existing 70/15/15 per-user outer split is reconstructed from user, movie, and
+    timestamp metadata. In a second pass, the rating field is parsed only for rows
+    assigned to outer training. Later/held-out rating values are never converted or
+    returned to the caller. The SHA-256 digest is over the exact selected raw rows
+    in source-file order.
+    """
+    path = Path(path).expanduser()
+    metadata = pd.read_csv(
+        path,
+        sep="\t",
+        header=None,
+        usecols=[0, 1, 3],
+        dtype={0: "int64", 1: "int64", 3: "int64"},
+    )
+    metadata.columns = ["user_id", "movie_id", "timestamp"]
+    outer_train_keys = split_train_validation_test(metadata)[0]
+    train_keys = {
+        (int(user_id), int(movie_id), int(timestamp))
+        for user_id, movie_id, timestamp in outer_train_keys.itertuples(index=False, name=None)
+    }
+
+    records = []
+    found_keys = set()
+    training_digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for line_number, line in enumerate(source, start=1):
+            first_tab = line.find(b"\t")
+            second_tab = line.find(b"\t", first_tab + 1)
+            third_tab = line.find(b"\t", second_tab + 1)
+            if min(first_tab, second_tab, third_tab) < 0:
+                raise ValueError(f"Malformed MovieLens u.data row at line {line_number}")
+            try:
+                user_id = int(line[:first_tab])
+                movie_id = int(line[first_tab + 1 : second_tab])
+                timestamp = int(line[third_tab + 1 :].strip())
+            except ValueError as exc:
+                raise ValueError(f"Malformed MovieLens u.data key at line {line_number}") from exc
+            key = (user_id, movie_id, timestamp)
+            if key not in train_keys:
+                continue
+            if key in found_keys:
+                raise ValueError(f"Duplicate MovieLens outer-training key at line {line_number}")
+            try:
+                rating = float(line[second_tab + 1 : third_tab])
+            except ValueError as exc:
+                raise ValueError(
+                    f"Invalid outer-training rating at MovieLens u.data line {line_number}"
+                ) from exc
+            if not math.isfinite(rating) or not 1 <= rating <= 5:
+                raise ValueError(
+                    f"Outer-training rating must be finite and in [1, 5] at line {line_number}"
+                )
+            records.append((user_id, movie_id, rating, timestamp))
+            found_keys.add(key)
+            training_digest.update(line)
+
+    if found_keys != train_keys:
+        raise ValueError("Could not recover every outer-training interaction from MovieLens u.data")
+    ratings = pd.DataFrame(records, columns=["user_id", "movie_id", "rating", "timestamp"])
+    if ratings.duplicated(["user_id", "movie_id"]).any():
+        raise ValueError("MovieLens outer-training data contain duplicate user/movie interactions")
+    return ratings, training_digest.hexdigest()
