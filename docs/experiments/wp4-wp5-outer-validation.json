@@ -1,0 +1,3840 @@
+{
+  "data": {
+    "catalog_items": 1682,
+    "dataset": "MovieLens 100K",
+    "outer_split": {
+      "function": "split_train_validation_metadata (shared count rules with split_train_validation_test)",
+      "ordering": "user_id ascending, timestamp ascending, movie_id ascending",
+      "target_test_fraction_for_boundary_reconstruction_only": 0.15,
+      "target_training_fraction": 0.7,
+      "target_validation_fraction": 0.15
+    },
+    "outer_training_interactions": 69090,
+    "outer_training_sha256": "a6dcef47e38207cb22fe7d1f527d6d88324842eb5e81568efe2c693990487e7a",
+    "outer_training_users": 943,
+    "outer_validation_interactions": 15455,
+    "outer_validation_sha256": "78173fe03a43e33b3d16a0c01828af9f16791087543f1e348310ec94f64f85cd",
+    "outer_validation_users": 943,
+    "rating_access_policy": {
+      "partition_fingerprints_cover": [
+        "outer training raw rows",
+        "outer validation raw rows"
+      ],
+      "split_metadata_fields": [
+        "user_id",
+        "movie_id",
+        "timestamp"
+      ],
+      "test_metrics_computed": false,
+      "test_partition_ratings_used_for_fit_or_evaluation": false,
+      "test_rating_values_converted_or_returned": false,
+      "test_rating_values_hashed": false,
+      "whole_u_data_hash_omitted_to_avoid_hashing_test_rating_bytes": true
+    },
+    "u_item_sha256": "553841ebc7de3a0fd0d6b62a204ea30c1e651aacfb2814c7a6584ac52f2c5701"
+  },
+  "elapsed_seconds": 11.180163984000501,
+  "experiment": "WP4/WP5 controlled seven-model outer-validation comparison",
+  "historical_provenance_note": "Batch 1's WP2/WP3 reports and timestamps were preserved unchanged. The historical JSON records execution-time runner SHA-256 eac94ad95a8816195231671daf9393ce621b0cbea0af9cc1308e5b4bb921995c; the preserved committed post-report runner hashes to 17399f4901168f53aea73dbb8c62d1b38f908cc8475f9fd58e2fca19b3b25e16. The execution-time hash does not match any retained Git blob, so that exact runner snapshot cannot be recovered. No attempt was made to reconstruct the historical runner or correct its timestamps.",
+  "models": {
+    "content": {
+      "configuration": {
+        "alpha": 0.7,
+        "factors": 20,
+        "seed": 42
+      },
+      "metrics": {
+        "mae": 1.206261828087109,
+        "ndcg@10": 0.02034962434159234,
+        "precision@10": 0.014806629834254147,
+        "ranking_users": 905,
+        "recall@10": 0.01819768969405109,
+        "rmse": 1.4772878991215992,
+        "validation_interactions": 15455,
+        "validation_users": 943
+      }
+    },
+    "explicit_mf": {
+      "actual_epochs_trained": 1,
+      "configuration": {
+        "epochs": 1,
+        "init_std": 0.01,
+        "lambda_bias": 0.01,
+        "lambda_factor": 0.1,
+        "learning_rate": 0.002,
+        "n_factors": 10,
+        "seed": 42
+      },
+      "metrics": {
+        "mae": 0.9048963996164916,
+        "ndcg@10": 0.07084926959841088,
+        "precision@10": 0.05226519337016574,
+        "ranking_users": 905,
+        "recall@10": 0.05886017940727269,
+        "rmse": 1.1009496967933325,
+        "validation_interactions": 15455,
+        "validation_users": 943
+      }
+    },
+    "global_mean": {
+      "configuration": {
+        "alpha": 0.7,
+        "factors": 20,
+        "seed": 42
+      },
+      "metrics": {
+        "mae": 0.9614819159214447,
+        "ndcg@10": 0.02846104219278999,
+        "precision@10": 0.021988950276243098,
+        "ranking_users": 905,
+        "recall@10": 0.02590296436981809,
+        "rmse": 1.1599416658475152,
+        "validation_interactions": 15455,
+        "validation_users": 943
+      }
+    },
+    "hybrid": {
+      "configuration": {
+        "alpha": 0.7,
+        "factors": 20,
+        "seed": 42
+      },
+      "metrics": {
+        "mae": 1.822156503885843,
+        "ndcg@10": 0.00613436541466161,
+        "precision@10": 0.0030939226519337013,
+        "ranking_users": 905,
+        "recall@10": 0.0023456777577474,
+        "rmse": 2.077451674504807,
+        "validation_interactions": 15455,
+        "validation_users": 943
+      }
+    },
+    "item_mean": {
+      "configuration": {
+        "alpha": 0.7,
+        "factors": 20,
+        "seed": 42
+      },
+      "metrics": {
+        "mae": 0.8451937001858639,
+        "ndcg@10": 0.0003295692278567182,
+        "precision@10": 0.00022099447513812155,
+        "ranking_users": 905,
+        "recall@10": 0.000395274670978754,
+        "rmse": 1.055844125573647,
+        "validation_interactions": 15455,
+        "validation_users": 943
+      }
+    },
+    "popularity": {
+      "configuration": {
+        "alpha": 0.7,
+        "factors": 20,
+        "seed": 42
+      },
+      "metrics": {
+        "ndcg@10": 0.07298102198344734,
+        "precision@10": 0.05359116022099448,
+        "ranking_users": 905,
+        "recall@10": 0.07318933386696319,
+        "validation_interactions": 15455,
+        "validation_users": 943
+      }
+    },
+    "svd": {
+      "configuration": {
+        "alpha": 0.7,
+        "factors": 20,
+        "seed": 42
+      },
+      "metrics": {
+        "mae": 2.220406636520733,
+        "ndcg@10": 0.009352701898936137,
+        "precision@10": 0.004751381215469614,
+        "ranking_users": 905,
+        "recall@10": 0.003069096016422491,
+        "rmse": 2.484673736209604,
+        "validation_interactions": 15455,
+        "validation_users": 943
+      }
+    }
+  },
+  "protocol": {
+    "candidate_order": "per-model catalog-ranking score descending, exact ties by ascending movie_id; Explicit MF uses its unclipped raw estimate",
+    "candidate_policy": "full static u.item catalog minus items seen by the user in outer training",
+    "comparison_type": "fixed outer-validation comparison; not hyperparameter tuning or model selection",
+    "direct_comparability_to_m1_2_claimed": false,
+    "evaluation_partition": "outer validation only",
+    "fit_partition": "outer training only",
+    "models": [
+      "global_mean",
+      "item_mean",
+      "popularity",
+      "svd",
+      "content",
+      "hybrid",
+      "explicit_mf"
+    ],
+    "official_test_scores_computed": false,
+    "ranking_metric": "macro precision@10, recall@10, binary NDCG@10",
+    "rating_metrics": "RMSE and MAE on validation for rating-producing models; unavailable for popularity counts",
+    "relevance_threshold": 4,
+    "train_plus_validation_refit_performed": false,
+    "validation_used_to_change_parameters_epochs_or_logic": false
+  },
+  "ranking_cohort": {
+    "candidate_count_summary": {
+      "maximum": 1669,
+      "median": 1636.0,
+      "minimum": 1167
+    },
+    "candidate_counts_per_user": [
+      {
+        "candidate_count": 1492,
+        "user_id": 1
+      },
+      {
+        "candidate_count": 1640,
+        "user_id": 2
+      },
+      {
+        "candidate_count": 1646,
+        "user_id": 3
+      },
+      {
+        "candidate_count": 1666,
+        "user_id": 4
+      },
+      {
+        "candidate_count": 1561,
+        "user_id": 5
+      },
+      {
+        "candidate_count": 1535,
+        "user_id": 6
+      },
+      {
+        "candidate_count": 1401,
+        "user_id": 7
+      },
+      {
+        "candidate_count": 1641,
+        "user_id": 8
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 9
+      },
+      {
+        "candidate_count": 1554,
+        "user_id": 10
+      },
+      {
+        "candidate_count": 1557,
+        "user_id": 11
+      },
+      {
+        "candidate_count": 1647,
+        "user_id": 12
+      },
+      {
+        "candidate_count": 1238,
+        "user_id": 13
+      },
+      {
+        "candidate_count": 1614,
+        "user_id": 14
+      },
+      {
+        "candidate_count": 1610,
+        "user_id": 15
+      },
+      {
+        "candidate_count": 1584,
+        "user_id": 16
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 17
+      },
+      {
+        "candidate_count": 1489,
+        "user_id": 18
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 19
+      },
+      {
+        "candidate_count": 1650,
+        "user_id": 20
+      },
+      {
+        "candidate_count": 1557,
+        "user_id": 21
+      },
+      {
+        "candidate_count": 1594,
+        "user_id": 22
+      },
+      {
+        "candidate_count": 1577,
+        "user_id": 23
+      },
+      {
+        "candidate_count": 1636,
+        "user_id": 24
+      },
+      {
+        "candidate_count": 1628,
+        "user_id": 25
+      },
+      {
+        "candidate_count": 1627,
+        "user_id": 28
+      },
+      {
+        "candidate_count": 1660,
+        "user_id": 29
+      },
+      {
+        "candidate_count": 1653,
+        "user_id": 30
+      },
+      {
+        "candidate_count": 1658,
+        "user_id": 31
+      },
+      {
+        "candidate_count": 1655,
+        "user_id": 32
+      },
+      {
+        "candidate_count": 1666,
+        "user_id": 33
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 34
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 35
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 36
+      },
+      {
+        "candidate_count": 1643,
+        "user_id": 37
+      },
+      {
+        "candidate_count": 1599,
+        "user_id": 38
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 39
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 40
+      },
+      {
+        "candidate_count": 1646,
+        "user_id": 41
+      },
+      {
+        "candidate_count": 1555,
+        "user_id": 42
+      },
+      {
+        "candidate_count": 1529,
+        "user_id": 43
+      },
+      {
+        "candidate_count": 1577,
+        "user_id": 44
+      },
+      {
+        "candidate_count": 1650,
+        "user_id": 45
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 46
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 47
+      },
+      {
+        "candidate_count": 1636,
+        "user_id": 48
+      },
+      {
+        "candidate_count": 1533,
+        "user_id": 49
+      },
+      {
+        "candidate_count": 1666,
+        "user_id": 50
+      },
+      {
+        "candidate_count": 1667,
+        "user_id": 51
+      },
+      {
+        "candidate_count": 1644,
+        "user_id": 52
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 53
+      },
+      {
+        "candidate_count": 1637,
+        "user_id": 54
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 55
+      },
+      {
+        "candidate_count": 1553,
+        "user_id": 56
+      },
+      {
+        "candidate_count": 1608,
+        "user_id": 57
+      },
+      {
+        "candidate_count": 1576,
+        "user_id": 58
+      },
+      {
+        "candidate_count": 1416,
+        "user_id": 59
+      },
+      {
+        "candidate_count": 1538,
+        "user_id": 60
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 61
+      },
+      {
+        "candidate_count": 1520,
+        "user_id": 62
+      },
+      {
+        "candidate_count": 1617,
+        "user_id": 63
+      },
+      {
+        "candidate_count": 1542,
+        "user_id": 64
+      },
+      {
+        "candidate_count": 1626,
+        "user_id": 65
+      },
+      {
+        "candidate_count": 1662,
+        "user_id": 67
+      },
+      {
+        "candidate_count": 1637,
+        "user_id": 69
+      },
+      {
+        "candidate_count": 1591,
+        "user_id": 70
+      },
+      {
+        "candidate_count": 1656,
+        "user_id": 71
+      },
+      {
+        "candidate_count": 1587,
+        "user_id": 72
+      },
+      {
+        "candidate_count": 1636,
+        "user_id": 73
+      },
+      {
+        "candidate_count": 1655,
+        "user_id": 74
+      },
+      {
+        "candidate_count": 1627,
+        "user_id": 75
+      },
+      {
+        "candidate_count": 1626,
+        "user_id": 76
+      },
+      {
+        "candidate_count": 1632,
+        "user_id": 77
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 78
+      },
+      {
+        "candidate_count": 1645,
+        "user_id": 79
+      },
+      {
+        "candidate_count": 1663,
+        "user_id": 80
+      },
+      {
+        "candidate_count": 1642,
+        "user_id": 81
+      },
+      {
+        "candidate_count": 1566,
+        "user_id": 82
+      },
+      {
+        "candidate_count": 1575,
+        "user_id": 83
+      },
+      {
+        "candidate_count": 1636,
+        "user_id": 84
+      },
+      {
+        "candidate_count": 1482,
+        "user_id": 85
+      },
+      {
+        "candidate_count": 1667,
+        "user_id": 86
+      },
+      {
+        "candidate_count": 1535,
+        "user_id": 87
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 88
+      },
+      {
+        "candidate_count": 1630,
+        "user_id": 89
+      },
+      {
+        "candidate_count": 1472,
+        "user_id": 90
+      },
+      {
+        "candidate_count": 1614,
+        "user_id": 91
+      },
+      {
+        "candidate_count": 1412,
+        "user_id": 92
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 93
+      },
+      {
+        "candidate_count": 1402,
+        "user_id": 94
+      },
+      {
+        "candidate_count": 1488,
+        "user_id": 95
+      },
+      {
+        "candidate_count": 1644,
+        "user_id": 96
+      },
+      {
+        "candidate_count": 1639,
+        "user_id": 97
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 98
+      },
+      {
+        "candidate_count": 1588,
+        "user_id": 99
+      },
+      {
+        "candidate_count": 1641,
+        "user_id": 100
+      },
+      {
+        "candidate_count": 1532,
+        "user_id": 102
+      },
+      {
+        "candidate_count": 1663,
+        "user_id": 103
+      },
+      {
+        "candidate_count": 1605,
+        "user_id": 104
+      },
+      {
+        "candidate_count": 1667,
+        "user_id": 105
+      },
+      {
+        "candidate_count": 1638,
+        "user_id": 106
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 107
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 108
+      },
+      {
+        "candidate_count": 1520,
+        "user_id": 109
+      },
+      {
+        "candidate_count": 1589,
+        "user_id": 110
+      },
+      {
+        "candidate_count": 1666,
+        "user_id": 111
+      },
+      {
+        "candidate_count": 1650,
+        "user_id": 112
+      },
+      {
+        "candidate_count": 1647,
+        "user_id": 113
+      },
+      {
+        "candidate_count": 1650,
+        "user_id": 114
+      },
+      {
+        "candidate_count": 1618,
+        "user_id": 115
+      },
+      {
+        "candidate_count": 1583,
+        "user_id": 116
+      },
+      {
+        "candidate_count": 1622,
+        "user_id": 117
+      },
+      {
+        "candidate_count": 1633,
+        "user_id": 118
+      },
+      {
+        "candidate_count": 1557,
+        "user_id": 119
+      },
+      {
+        "candidate_count": 1632,
+        "user_id": 121
+      },
+      {
+        "candidate_count": 1641,
+        "user_id": 122
+      },
+      {
+        "candidate_count": 1646,
+        "user_id": 123
+      },
+      {
+        "candidate_count": 1666,
+        "user_id": 124
+      },
+      {
+        "candidate_count": 1556,
+        "user_id": 125
+      },
+      {
+        "candidate_count": 1651,
+        "user_id": 126
+      },
+      {
+        "candidate_count": 1667,
+        "user_id": 127
+      },
+      {
+        "candidate_count": 1554,
+        "user_id": 128
+      },
+      {
+        "candidate_count": 1435,
+        "user_id": 130
+      },
+      {
+        "candidate_count": 1662,
+        "user_id": 131
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 132
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 134
+      },
+      {
+        "candidate_count": 1645,
+        "user_id": 135
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 136
+      },
+      {
+        "candidate_count": 1651,
+        "user_id": 137
+      },
+      {
+        "candidate_count": 1647,
+        "user_id": 138
+      },
+      {
+        "candidate_count": 1666,
+        "user_id": 139
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 140
+      },
+      {
+        "candidate_count": 1609,
+        "user_id": 141
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 142
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 143
+      },
+      {
+        "candidate_count": 1538,
+        "user_id": 144
+      },
+      {
+        "candidate_count": 1462,
+        "user_id": 145
+      },
+      {
+        "candidate_count": 1663,
+        "user_id": 146
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 147
+      },
+      {
+        "candidate_count": 1637,
+        "user_id": 148
+      },
+      {
+        "candidate_count": 1660,
+        "user_id": 150
+      },
+      {
+        "candidate_count": 1469,
+        "user_id": 151
+      },
+      {
+        "candidate_count": 1608,
+        "user_id": 152
+      },
+      {
+        "candidate_count": 1667,
+        "user_id": 153
+      },
+      {
+        "candidate_count": 1647,
+        "user_id": 154
+      },
+      {
+        "candidate_count": 1657,
+        "user_id": 156
+      },
+      {
+        "candidate_count": 1647,
+        "user_id": 157
+      },
+      {
+        "candidate_count": 1561,
+        "user_id": 158
+      },
+      {
+        "candidate_count": 1609,
+        "user_id": 159
+      },
+      {
+        "candidate_count": 1598,
+        "user_id": 160
+      },
+      {
+        "candidate_count": 1654,
+        "user_id": 162
+      },
+      {
+        "candidate_count": 1667,
+        "user_id": 163
+      },
+      {
+        "candidate_count": 1639,
+        "user_id": 164
+      },
+      {
+        "candidate_count": 1662,
+        "user_id": 165
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 166
+      },
+      {
+        "candidate_count": 1635,
+        "user_id": 167
+      },
+      {
+        "candidate_count": 1635,
+        "user_id": 168
+      },
+      {
+        "candidate_count": 1657,
+        "user_id": 169
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 170
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 171
+      },
+      {
+        "candidate_count": 1653,
+        "user_id": 173
+      },
+      {
+        "candidate_count": 1559,
+        "user_id": 174
+      },
+      {
+        "candidate_count": 1656,
+        "user_id": 175
+      },
+      {
+        "candidate_count": 1639,
+        "user_id": 176
+      },
+      {
+        "candidate_count": 1603,
+        "user_id": 177
+      },
+      {
+        "candidate_count": 1491,
+        "user_id": 178
+      },
+      {
+        "candidate_count": 1654,
+        "user_id": 179
+      },
+      {
+        "candidate_count": 1639,
+        "user_id": 180
+      },
+      {
+        "candidate_count": 1379,
+        "user_id": 181
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 182
+      },
+      {
+        "candidate_count": 1645,
+        "user_id": 183
+      },
+      {
+        "candidate_count": 1507,
+        "user_id": 184
+      },
+      {
+        "candidate_count": 1650,
+        "user_id": 185
+      },
+      {
+        "candidate_count": 1618,
+        "user_id": 186
+      },
+      {
+        "candidate_count": 1644,
+        "user_id": 187
+      },
+      {
+        "candidate_count": 1604,
+        "user_id": 188
+      },
+      {
+        "candidate_count": 1553,
+        "user_id": 189
+      },
+      {
+        "candidate_count": 1641,
+        "user_id": 190
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 191
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 192
+      },
+      {
+        "candidate_count": 1599,
+        "user_id": 193
+      },
+      {
+        "candidate_count": 1469,
+        "user_id": 194
+      },
+      {
+        "candidate_count": 1616,
+        "user_id": 195
+      },
+      {
+        "candidate_count": 1655,
+        "user_id": 196
+      },
+      {
+        "candidate_count": 1600,
+        "user_id": 197
+      },
+      {
+        "candidate_count": 1557,
+        "user_id": 198
+      },
+      {
+        "candidate_count": 1654,
+        "user_id": 199
+      },
+      {
+        "candidate_count": 1532,
+        "user_id": 200
+      },
+      {
+        "candidate_count": 1412,
+        "user_id": 201
+      },
+      {
+        "candidate_count": 1653,
+        "user_id": 203
+      },
+      {
+        "candidate_count": 1654,
+        "user_id": 204
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 205
+      },
+      {
+        "candidate_count": 1522,
+        "user_id": 207
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 208
+      },
+      {
+        "candidate_count": 1590,
+        "user_id": 210
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 212
+      },
+      {
+        "candidate_count": 1594,
+        "user_id": 213
+      },
+      {
+        "candidate_count": 1594,
+        "user_id": 214
+      },
+      {
+        "candidate_count": 1617,
+        "user_id": 215
+      },
+      {
+        "candidate_count": 1591,
+        "user_id": 216
+      },
+      {
+        "candidate_count": 1630,
+        "user_id": 217
+      },
+      {
+        "candidate_count": 1645,
+        "user_id": 218
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 219
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 220
+      },
+      {
+        "candidate_count": 1580,
+        "user_id": 221
+      },
+      {
+        "candidate_count": 1413,
+        "user_id": 222
+      },
+      {
+        "candidate_count": 1609,
+        "user_id": 223
+      },
+      {
+        "candidate_count": 1585,
+        "user_id": 224
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 225
+      },
+      {
+        "candidate_count": 1648,
+        "user_id": 226
+      },
+      {
+        "candidate_count": 1642,
+        "user_id": 227
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 228
+      },
+      {
+        "candidate_count": 1662,
+        "user_id": 229
+      },
+      {
+        "candidate_count": 1589,
+        "user_id": 230
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 231
+      },
+      {
+        "candidate_count": 1617,
+        "user_id": 232
+      },
+      {
+        "candidate_count": 1606,
+        "user_id": 233
+      },
+      {
+        "candidate_count": 1346,
+        "user_id": 234
+      },
+      {
+        "candidate_count": 1618,
+        "user_id": 235
+      },
+      {
+        "candidate_count": 1596,
+        "user_id": 236
+      },
+      {
+        "candidate_count": 1650,
+        "user_id": 237
+      },
+      {
+        "candidate_count": 1663,
+        "user_id": 238
+      },
+      {
+        "candidate_count": 1571,
+        "user_id": 239
+      },
+      {
+        "candidate_count": 1666,
+        "user_id": 240
+      },
+      {
+        "candidate_count": 1667,
+        "user_id": 241
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 242
+      },
+      {
+        "candidate_count": 1627,
+        "user_id": 243
+      },
+      {
+        "candidate_count": 1516,
+        "user_id": 244
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 245
+      },
+      {
+        "candidate_count": 1547,
+        "user_id": 246
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 247
+      },
+      {
+        "candidate_count": 1644,
+        "user_id": 248
+      },
+      {
+        "candidate_count": 1571,
+        "user_id": 249
+      },
+      {
+        "candidate_count": 1598,
+        "user_id": 250
+      },
+      {
+        "candidate_count": 1629,
+        "user_id": 251
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 252
+      },
+      {
+        "candidate_count": 1615,
+        "user_id": 253
+      },
+      {
+        "candidate_count": 1571,
+        "user_id": 254
+      },
+      {
+        "candidate_count": 1625,
+        "user_id": 255
+      },
+      {
+        "candidate_count": 1539,
+        "user_id": 256
+      },
+      {
+        "candidate_count": 1643,
+        "user_id": 257
+      },
+      {
+        "candidate_count": 1667,
+        "user_id": 258
+      },
+      {
+        "candidate_count": 1650,
+        "user_id": 259
+      },
+      {
+        "candidate_count": 1666,
+        "user_id": 260
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 261
+      },
+      {
+        "candidate_count": 1570,
+        "user_id": 262
+      },
+      {
+        "candidate_count": 1597,
+        "user_id": 263
+      },
+      {
+        "candidate_count": 1598,
+        "user_id": 264
+      },
+      {
+        "candidate_count": 1650,
+        "user_id": 265
+      },
+      {
+        "candidate_count": 1667,
+        "user_id": 266
+      },
+      {
+        "candidate_count": 1553,
+        "user_id": 267
+      },
+      {
+        "candidate_count": 1454,
+        "user_id": 268
+      },
+      {
+        "candidate_count": 1457,
+        "user_id": 269
+      },
+      {
+        "candidate_count": 1586,
+        "user_id": 270
+      },
+      {
+        "candidate_count": 1488,
+        "user_id": 271
+      },
+      {
+        "candidate_count": 1647,
+        "user_id": 272
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 273
+      },
+      {
+        "candidate_count": 1633,
+        "user_id": 274
+      },
+      {
+        "candidate_count": 1617,
+        "user_id": 275
+      },
+      {
+        "candidate_count": 1320,
+        "user_id": 276
+      },
+      {
+        "candidate_count": 1646,
+        "user_id": 277
+      },
+      {
+        "candidate_count": 1667,
+        "user_id": 278
+      },
+      {
+        "candidate_count": 1380,
+        "user_id": 279
+      },
+      {
+        "candidate_count": 1502,
+        "user_id": 280
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 281
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 282
+      },
+      {
+        "candidate_count": 1645,
+        "user_id": 283
+      },
+      {
+        "candidate_count": 1651,
+        "user_id": 284
+      },
+      {
+        "candidate_count": 1660,
+        "user_id": 285
+      },
+      {
+        "candidate_count": 1482,
+        "user_id": 286
+      },
+      {
+        "candidate_count": 1640,
+        "user_id": 287
+      },
+      {
+        "candidate_count": 1631,
+        "user_id": 288
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 289
+      },
+      {
+        "candidate_count": 1578,
+        "user_id": 290
+      },
+      {
+        "candidate_count": 1476,
+        "user_id": 291
+      },
+      {
+        "candidate_count": 1596,
+        "user_id": 292
+      },
+      {
+        "candidate_count": 1412,
+        "user_id": 293
+      },
+      {
+        "candidate_count": 1578,
+        "user_id": 294
+      },
+      {
+        "candidate_count": 1546,
+        "user_id": 295
+      },
+      {
+        "candidate_count": 1581,
+        "user_id": 296
+      },
+      {
+        "candidate_count": 1548,
+        "user_id": 297
+      },
+      {
+        "candidate_count": 1595,
+        "user_id": 298
+      },
+      {
+        "candidate_count": 1486,
+        "user_id": 299
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 300
+      },
+      {
+        "candidate_count": 1491,
+        "user_id": 301
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 302
+      },
+      {
+        "candidate_count": 1344,
+        "user_id": 303
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 304
+      },
+      {
+        "candidate_count": 1528,
+        "user_id": 305
+      },
+      {
+        "candidate_count": 1660,
+        "user_id": 306
+      },
+      {
+        "candidate_count": 1604,
+        "user_id": 307
+      },
+      {
+        "candidate_count": 1405,
+        "user_id": 308
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 309
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 310
+      },
+      {
+        "candidate_count": 1478,
+        "user_id": 311
+      },
+      {
+        "candidate_count": 1527,
+        "user_id": 312
+      },
+      {
+        "candidate_count": 1500,
+        "user_id": 313
+      },
+      {
+        "candidate_count": 1511,
+        "user_id": 314
+      },
+      {
+        "candidate_count": 1623,
+        "user_id": 315
+      },
+      {
+        "candidate_count": 1631,
+        "user_id": 316
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 317
+      },
+      {
+        "candidate_count": 1562,
+        "user_id": 318
+      },
+      {
+        "candidate_count": 1576,
+        "user_id": 320
+      },
+      {
+        "candidate_count": 1595,
+        "user_id": 321
+      },
+      {
+        "candidate_count": 1647,
+        "user_id": 322
+      },
+      {
+        "candidate_count": 1621,
+        "user_id": 323
+      },
+      {
+        "candidate_count": 1636,
+        "user_id": 324
+      },
+      {
+        "candidate_count": 1584,
+        "user_id": 325
+      },
+      {
+        "candidate_count": 1553,
+        "user_id": 326
+      },
+      {
+        "candidate_count": 1484,
+        "user_id": 327
+      },
+      {
+        "candidate_count": 1485,
+        "user_id": 328
+      },
+      {
+        "candidate_count": 1637,
+        "user_id": 329
+      },
+      {
+        "candidate_count": 1581,
+        "user_id": 330
+      },
+      {
+        "candidate_count": 1634,
+        "user_id": 331
+      },
+      {
+        "candidate_count": 1555,
+        "user_id": 332
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 333
+      },
+      {
+        "candidate_count": 1449,
+        "user_id": 334
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 335
+      },
+      {
+        "candidate_count": 1592,
+        "user_id": 336
+      },
+      {
+        "candidate_count": 1660,
+        "user_id": 337
+      },
+      {
+        "candidate_count": 1631,
+        "user_id": 338
+      },
+      {
+        "candidate_count": 1506,
+        "user_id": 339
+      },
+      {
+        "candidate_count": 1652,
+        "user_id": 340
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 341
+      },
+      {
+        "candidate_count": 1543,
+        "user_id": 342
+      },
+      {
+        "candidate_count": 1517,
+        "user_id": 343
+      },
+      {
+        "candidate_count": 1550,
+        "user_id": 344
+      },
+      {
+        "candidate_count": 1520,
+        "user_id": 345
+      },
+      {
+        "candidate_count": 1547,
+        "user_id": 346
+      },
+      {
+        "candidate_count": 1543,
+        "user_id": 347
+      },
+      {
+        "candidate_count": 1642,
+        "user_id": 348
+      },
+      {
+        "candidate_count": 1655,
+        "user_id": 349
+      },
+      {
+        "candidate_count": 1648,
+        "user_id": 350
+      },
+      {
+        "candidate_count": 1652,
+        "user_id": 351
+      },
+      {
+        "candidate_count": 1654,
+        "user_id": 352
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 353
+      },
+      {
+        "candidate_count": 1519,
+        "user_id": 354
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 355
+      },
+      {
+        "candidate_count": 1666,
+        "user_id": 356
+      },
+      {
+        "candidate_count": 1630,
+        "user_id": 357
+      },
+      {
+        "candidate_count": 1653,
+        "user_id": 358
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 359
+      },
+      {
+        "candidate_count": 1612,
+        "user_id": 360
+      },
+      {
+        "candidate_count": 1599,
+        "user_id": 361
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 362
+      },
+      {
+        "candidate_count": 1465,
+        "user_id": 363
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 364
+      },
+      {
+        "candidate_count": 1642,
+        "user_id": 365
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 366
+      },
+      {
+        "candidate_count": 1642,
+        "user_id": 367
+      },
+      {
+        "candidate_count": 1651,
+        "user_id": 368
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 369
+      },
+      {
+        "candidate_count": 1631,
+        "user_id": 370
+      },
+      {
+        "candidate_count": 1647,
+        "user_id": 371
+      },
+      {
+        "candidate_count": 1636,
+        "user_id": 372
+      },
+      {
+        "candidate_count": 1519,
+        "user_id": 373
+      },
+      {
+        "candidate_count": 1492,
+        "user_id": 374
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 375
+      },
+      {
+        "candidate_count": 1662,
+        "user_id": 376
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 377
+      },
+      {
+        "candidate_count": 1421,
+        "user_id": 378
+      },
+      {
+        "candidate_count": 1546,
+        "user_id": 379
+      },
+      {
+        "candidate_count": 1570,
+        "user_id": 380
+      },
+      {
+        "candidate_count": 1595,
+        "user_id": 381
+      },
+      {
+        "candidate_count": 1645,
+        "user_id": 382
+      },
+      {
+        "candidate_count": 1633,
+        "user_id": 383
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 384
+      },
+      {
+        "candidate_count": 1487,
+        "user_id": 385
+      },
+      {
+        "candidate_count": 1667,
+        "user_id": 386
+      },
+      {
+        "candidate_count": 1470,
+        "user_id": 387
+      },
+      {
+        "candidate_count": 1646,
+        "user_id": 388
+      },
+      {
+        "candidate_count": 1493,
+        "user_id": 389
+      },
+      {
+        "candidate_count": 1661,
+        "user_id": 390
+      },
+      {
+        "candidate_count": 1599,
+        "user_id": 391
+      },
+      {
+        "candidate_count": 1605,
+        "user_id": 392
+      },
+      {
+        "candidate_count": 1370,
+        "user_id": 393
+      },
+      {
+        "candidate_count": 1579,
+        "user_id": 394
+      },
+      {
+        "candidate_count": 1643,
+        "user_id": 395
+      },
+      {
+        "candidate_count": 1646,
+        "user_id": 396
+      },
+      {
+        "candidate_count": 1612,
+        "user_id": 397
+      },
+      {
+        "candidate_count": 1562,
+        "user_id": 398
+      },
+      {
+        "candidate_count": 1459,
+        "user_id": 399
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 400
+      },
+      {
+        "candidate_count": 1575,
+        "user_id": 401
+      },
+      {
+        "candidate_count": 1636,
+        "user_id": 402
+      },
+      {
+        "candidate_count": 1648,
+        "user_id": 403
+      },
+      {
+        "candidate_count": 1652,
+        "user_id": 404
+      },
+      {
+        "candidate_count": 1167,
+        "user_id": 405
+      },
+      {
+        "candidate_count": 1444,
+        "user_id": 406
+      },
+      {
+        "candidate_count": 1524,
+        "user_id": 407
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 408
+      },
+      {
+        "candidate_count": 1541,
+        "user_id": 409
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 410
+      },
+      {
+        "candidate_count": 1642,
+        "user_id": 411
+      },
+      {
+        "candidate_count": 1647,
+        "user_id": 412
+      },
+      {
+        "candidate_count": 1648,
+        "user_id": 413
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 414
+      },
+      {
+        "candidate_count": 1666,
+        "user_id": 415
+      },
+      {
+        "candidate_count": 1337,
+        "user_id": 416
+      },
+      {
+        "candidate_count": 1427,
+        "user_id": 417
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 418
+      },
+      {
+        "candidate_count": 1660,
+        "user_id": 419
+      },
+      {
+        "candidate_count": 1658,
+        "user_id": 420
+      },
+      {
+        "candidate_count": 1640,
+        "user_id": 421
+      },
+      {
+        "candidate_count": 1615,
+        "user_id": 422
+      },
+      {
+        "candidate_count": 1638,
+        "user_id": 423
+      },
+      {
+        "candidate_count": 1652,
+        "user_id": 424
+      },
+      {
+        "candidate_count": 1540,
+        "user_id": 425
+      },
+      {
+        "candidate_count": 1613,
+        "user_id": 426
+      },
+      {
+        "candidate_count": 1661,
+        "user_id": 427
+      },
+      {
+        "candidate_count": 1645,
+        "user_id": 428
+      },
+      {
+        "candidate_count": 1394,
+        "user_id": 429
+      },
+      {
+        "candidate_count": 1637,
+        "user_id": 430
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 431
+      },
+      {
+        "candidate_count": 1640,
+        "user_id": 432
+      },
+      {
+        "candidate_count": 1655,
+        "user_id": 433
+      },
+      {
+        "candidate_count": 1652,
+        "user_id": 434
+      },
+      {
+        "candidate_count": 1417,
+        "user_id": 435
+      },
+      {
+        "candidate_count": 1581,
+        "user_id": 436
+      },
+      {
+        "candidate_count": 1499,
+        "user_id": 437
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 438
+      },
+      {
+        "candidate_count": 1661,
+        "user_id": 439
+      },
+      {
+        "candidate_count": 1647,
+        "user_id": 440
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 441
+      },
+      {
+        "candidate_count": 1583,
+        "user_id": 442
+      },
+      {
+        "candidate_count": 1666,
+        "user_id": 443
+      },
+      {
+        "candidate_count": 1666,
+        "user_id": 444
+      },
+      {
+        "candidate_count": 1658,
+        "user_id": 446
+      },
+      {
+        "candidate_count": 1585,
+        "user_id": 447
+      },
+      {
+        "candidate_count": 1656,
+        "user_id": 448
+      },
+      {
+        "candidate_count": 1631,
+        "user_id": 449
+      },
+      {
+        "candidate_count": 1304,
+        "user_id": 450
+      },
+      {
+        "candidate_count": 1614,
+        "user_id": 451
+      },
+      {
+        "candidate_count": 1538,
+        "user_id": 452
+      },
+      {
+        "candidate_count": 1574,
+        "user_id": 453
+      },
+      {
+        "candidate_count": 1518,
+        "user_id": 454
+      },
+      {
+        "candidate_count": 1551,
+        "user_id": 455
+      },
+      {
+        "candidate_count": 1531,
+        "user_id": 456
+      },
+      {
+        "candidate_count": 1489,
+        "user_id": 457
+      },
+      {
+        "candidate_count": 1555,
+        "user_id": 458
+      },
+      {
+        "candidate_count": 1600,
+        "user_id": 459
+      },
+      {
+        "candidate_count": 1636,
+        "user_id": 460
+      },
+      {
+        "candidate_count": 1667,
+        "user_id": 461
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 462
+      },
+      {
+        "candidate_count": 1589,
+        "user_id": 463
+      },
+      {
+        "candidate_count": 1645,
+        "user_id": 464
+      },
+      {
+        "candidate_count": 1626,
+        "user_id": 465
+      },
+      {
+        "candidate_count": 1613,
+        "user_id": 466
+      },
+      {
+        "candidate_count": 1652,
+        "user_id": 467
+      },
+      {
+        "candidate_count": 1583,
+        "user_id": 468
+      },
+      {
+        "candidate_count": 1653,
+        "user_id": 469
+      },
+      {
+        "candidate_count": 1643,
+        "user_id": 470
+      },
+      {
+        "candidate_count": 1661,
+        "user_id": 471
+      },
+      {
+        "candidate_count": 1499,
+        "user_id": 472
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 473
+      },
+      {
+        "candidate_count": 1455,
+        "user_id": 474
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 475
+      },
+      {
+        "candidate_count": 1625,
+        "user_id": 476
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 477
+      },
+      {
+        "candidate_count": 1603,
+        "user_id": 478
+      },
+      {
+        "candidate_count": 1542,
+        "user_id": 479
+      },
+      {
+        "candidate_count": 1640,
+        "user_id": 480
+      },
+      {
+        "candidate_count": 1644,
+        "user_id": 481
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 482
+      },
+      {
+        "candidate_count": 1641,
+        "user_id": 483
+      },
+      {
+        "candidate_count": 1585,
+        "user_id": 484
+      },
+      {
+        "candidate_count": 1551,
+        "user_id": 486
+      },
+      {
+        "candidate_count": 1521,
+        "user_id": 487
+      },
+      {
+        "candidate_count": 1576,
+        "user_id": 488
+      },
+      {
+        "candidate_count": 1607,
+        "user_id": 489
+      },
+      {
+        "candidate_count": 1643,
+        "user_id": 490
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 491
+      },
+      {
+        "candidate_count": 1645,
+        "user_id": 492
+      },
+      {
+        "candidate_count": 1589,
+        "user_id": 493
+      },
+      {
+        "candidate_count": 1651,
+        "user_id": 494
+      },
+      {
+        "candidate_count": 1533,
+        "user_id": 495
+      },
+      {
+        "candidate_count": 1593,
+        "user_id": 496
+      },
+      {
+        "candidate_count": 1487,
+        "user_id": 497
+      },
+      {
+        "candidate_count": 1579,
+        "user_id": 498
+      },
+      {
+        "candidate_count": 1612,
+        "user_id": 499
+      },
+      {
+        "candidate_count": 1525,
+        "user_id": 500
+      },
+      {
+        "candidate_count": 1631,
+        "user_id": 501
+      },
+      {
+        "candidate_count": 1657,
+        "user_id": 502
+      },
+      {
+        "candidate_count": 1570,
+        "user_id": 503
+      },
+      {
+        "candidate_count": 1507,
+        "user_id": 504
+      },
+      {
+        "candidate_count": 1604,
+        "user_id": 505
+      },
+      {
+        "candidate_count": 1514,
+        "user_id": 506
+      },
+      {
+        "candidate_count": 1642,
+        "user_id": 507
+      },
+      {
+        "candidate_count": 1623,
+        "user_id": 508
+      },
+      {
+        "candidate_count": 1662,
+        "user_id": 510
+      },
+      {
+        "candidate_count": 1666,
+        "user_id": 511
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 512
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 513
+      },
+      {
+        "candidate_count": 1548,
+        "user_id": 514
+      },
+      {
+        "candidate_count": 1654,
+        "user_id": 515
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 516
+      },
+      {
+        "candidate_count": 1657,
+        "user_id": 517
+      },
+      {
+        "candidate_count": 1631,
+        "user_id": 518
+      },
+      {
+        "candidate_count": 1649,
+        "user_id": 519
+      },
+      {
+        "candidate_count": 1667,
+        "user_id": 520
+      },
+      {
+        "candidate_count": 1578,
+        "user_id": 521
+      },
+      {
+        "candidate_count": 1662,
+        "user_id": 522
+      },
+      {
+        "candidate_count": 1612,
+        "user_id": 523
+      },
+      {
+        "candidate_count": 1468,
+        "user_id": 524
+      },
+      {
+        "candidate_count": 1646,
+        "user_id": 525
+      },
+      {
+        "candidate_count": 1636,
+        "user_id": 526
+      },
+      {
+        "candidate_count": 1587,
+        "user_id": 527
+      },
+      {
+        "candidate_count": 1645,
+        "user_id": 528
+      },
+      {
+        "candidate_count": 1653,
+        "user_id": 529
+      },
+      {
+        "candidate_count": 1651,
+        "user_id": 530
+      },
+      {
+        "candidate_count": 1662,
+        "user_id": 531
+      },
+      {
+        "candidate_count": 1492,
+        "user_id": 532
+      },
+      {
+        "candidate_count": 1500,
+        "user_id": 533
+      },
+      {
+        "candidate_count": 1626,
+        "user_id": 534
+      },
+      {
+        "candidate_count": 1530,
+        "user_id": 535
+      },
+      {
+        "candidate_count": 1569,
+        "user_id": 536
+      },
+      {
+        "candidate_count": 1340,
+        "user_id": 537
+      },
+      {
+        "candidate_count": 1627,
+        "user_id": 538
+      },
+      {
+        "candidate_count": 1644,
+        "user_id": 539
+      },
+      {
+        "candidate_count": 1639,
+        "user_id": 540
+      },
+      {
+        "candidate_count": 1589,
+        "user_id": 541
+      },
+      {
+        "candidate_count": 1589,
+        "user_id": 542
+      },
+      {
+        "candidate_count": 1545,
+        "user_id": 543
+      },
+      {
+        "candidate_count": 1661,
+        "user_id": 544
+      },
+      {
+        "candidate_count": 1570,
+        "user_id": 545
+      },
+      {
+        "candidate_count": 1641,
+        "user_id": 546
+      },
+      {
+        "candidate_count": 1667,
+        "user_id": 547
+      },
+      {
+        "candidate_count": 1575,
+        "user_id": 548
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 549
+      },
+      {
+        "candidate_count": 1654,
+        "user_id": 550
+      },
+      {
+        "candidate_count": 1450,
+        "user_id": 551
+      },
+      {
+        "candidate_count": 1612,
+        "user_id": 553
+      },
+      {
+        "candidate_count": 1604,
+        "user_id": 554
+      },
+      {
+        "candidate_count": 1646,
+        "user_id": 555
+      },
+      {
+        "candidate_count": 1652,
+        "user_id": 556
+      },
+      {
+        "candidate_count": 1645,
+        "user_id": 557
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 558
+      },
+      {
+        "candidate_count": 1630,
+        "user_id": 559
+      },
+      {
+        "candidate_count": 1613,
+        "user_id": 560
+      },
+      {
+        "candidate_count": 1433,
+        "user_id": 561
+      },
+      {
+        "candidate_count": 1632,
+        "user_id": 562
+      },
+      {
+        "candidate_count": 1662,
+        "user_id": 563
+      },
+      {
+        "candidate_count": 1660,
+        "user_id": 564
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 565
+      },
+      {
+        "candidate_count": 1579,
+        "user_id": 566
+      },
+      {
+        "candidate_count": 1575,
+        "user_id": 567
+      },
+      {
+        "candidate_count": 1627,
+        "user_id": 568
+      },
+      {
+        "candidate_count": 1634,
+        "user_id": 569
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 571
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 572
+      },
+      {
+        "candidate_count": 1647,
+        "user_id": 573
+      },
+      {
+        "candidate_count": 1650,
+        "user_id": 574
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 575
+      },
+      {
+        "candidate_count": 1658,
+        "user_id": 576
+      },
+      {
+        "candidate_count": 1552,
+        "user_id": 577
+      },
+      {
+        "candidate_count": 1666,
+        "user_id": 578
+      },
+      {
+        "candidate_count": 1632,
+        "user_id": 579
+      },
+      {
+        "candidate_count": 1651,
+        "user_id": 580
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 581
+      },
+      {
+        "candidate_count": 1640,
+        "user_id": 582
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 583
+      },
+      {
+        "candidate_count": 1666,
+        "user_id": 584
+      },
+      {
+        "candidate_count": 1626,
+        "user_id": 585
+      },
+      {
+        "candidate_count": 1566,
+        "user_id": 586
+      },
+      {
+        "candidate_count": 1614,
+        "user_id": 587
+      },
+      {
+        "candidate_count": 1525,
+        "user_id": 588
+      },
+      {
+        "candidate_count": 1653,
+        "user_id": 589
+      },
+      {
+        "candidate_count": 1650,
+        "user_id": 590
+      },
+      {
+        "candidate_count": 1624,
+        "user_id": 591
+      },
+      {
+        "candidate_count": 1430,
+        "user_id": 592
+      },
+      {
+        "candidate_count": 1574,
+        "user_id": 593
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 594
+      },
+      {
+        "candidate_count": 1616,
+        "user_id": 595
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 596
+      },
+      {
+        "candidate_count": 1655,
+        "user_id": 597
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 598
+      },
+      {
+        "candidate_count": 1651,
+        "user_id": 599
+      },
+      {
+        "candidate_count": 1621,
+        "user_id": 600
+      },
+      {
+        "candidate_count": 1580,
+        "user_id": 601
+      },
+      {
+        "candidate_count": 1663,
+        "user_id": 602
+      },
+      {
+        "candidate_count": 1651,
+        "user_id": 603
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 604
+      },
+      {
+        "candidate_count": 1620,
+        "user_id": 605
+      },
+      {
+        "candidate_count": 1518,
+        "user_id": 606
+      },
+      {
+        "candidate_count": 1657,
+        "user_id": 607
+      },
+      {
+        "candidate_count": 1569,
+        "user_id": 608
+      },
+      {
+        "candidate_count": 1631,
+        "user_id": 610
+      },
+      {
+        "candidate_count": 1654,
+        "user_id": 611
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 612
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 613
+      },
+      {
+        "candidate_count": 1655,
+        "user_id": 614
+      },
+      {
+        "candidate_count": 1611,
+        "user_id": 615
+      },
+      {
+        "candidate_count": 1653,
+        "user_id": 616
+      },
+      {
+        "candidate_count": 1608,
+        "user_id": 617
+      },
+      {
+        "candidate_count": 1532,
+        "user_id": 618
+      },
+      {
+        "candidate_count": 1621,
+        "user_id": 619
+      },
+      {
+        "candidate_count": 1606,
+        "user_id": 620
+      },
+      {
+        "candidate_count": 1563,
+        "user_id": 621
+      },
+      {
+        "candidate_count": 1524,
+        "user_id": 622
+      },
+      {
+        "candidate_count": 1651,
+        "user_id": 623
+      },
+      {
+        "candidate_count": 1585,
+        "user_id": 624
+      },
+      {
+        "candidate_count": 1608,
+        "user_id": 625
+      },
+      {
+        "candidate_count": 1557,
+        "user_id": 627
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 628
+      },
+      {
+        "candidate_count": 1599,
+        "user_id": 629
+      },
+      {
+        "candidate_count": 1608,
+        "user_id": 630
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 631
+      },
+      {
+        "candidate_count": 1600,
+        "user_id": 632
+      },
+      {
+        "candidate_count": 1642,
+        "user_id": 633
+      },
+      {
+        "candidate_count": 1589,
+        "user_id": 634
+      },
+      {
+        "candidate_count": 1660,
+        "user_id": 635
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 636
+      },
+      {
+        "candidate_count": 1610,
+        "user_id": 637
+      },
+      {
+        "candidate_count": 1637,
+        "user_id": 638
+      },
+      {
+        "candidate_count": 1580,
+        "user_id": 639
+      },
+      {
+        "candidate_count": 1607,
+        "user_id": 640
+      },
+      {
+        "candidate_count": 1654,
+        "user_id": 641
+      },
+      {
+        "candidate_count": 1460,
+        "user_id": 642
+      },
+      {
+        "candidate_count": 1538,
+        "user_id": 643
+      },
+      {
+        "candidate_count": 1654,
+        "user_id": 644
+      },
+      {
+        "candidate_count": 1598,
+        "user_id": 645
+      },
+      {
+        "candidate_count": 1642,
+        "user_id": 647
+      },
+      {
+        "candidate_count": 1475,
+        "user_id": 648
+      },
+      {
+        "candidate_count": 1666,
+        "user_id": 649
+      },
+      {
+        "candidate_count": 1465,
+        "user_id": 650
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 651
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 652
+      },
+      {
+        "candidate_count": 1581,
+        "user_id": 654
+      },
+      {
+        "candidate_count": 1203,
+        "user_id": 655
+      },
+      {
+        "candidate_count": 1666,
+        "user_id": 656
+      },
+      {
+        "candidate_count": 1663,
+        "user_id": 657
+      },
+      {
+        "candidate_count": 1633,
+        "user_id": 658
+      },
+      {
+        "candidate_count": 1549,
+        "user_id": 659
+      },
+      {
+        "candidate_count": 1599,
+        "user_id": 661
+      },
+      {
+        "candidate_count": 1667,
+        "user_id": 662
+      },
+      {
+        "candidate_count": 1572,
+        "user_id": 663
+      },
+      {
+        "candidate_count": 1566,
+        "user_id": 664
+      },
+      {
+        "candidate_count": 1584,
+        "user_id": 665
+      },
+      {
+        "candidate_count": 1511,
+        "user_id": 666
+      },
+      {
+        "candidate_count": 1651,
+        "user_id": 667
+      },
+      {
+        "candidate_count": 1650,
+        "user_id": 668
+      },
+      {
+        "candidate_count": 1612,
+        "user_id": 669
+      },
+      {
+        "candidate_count": 1650,
+        "user_id": 670
+      },
+      {
+        "candidate_count": 1596,
+        "user_id": 671
+      },
+      {
+        "candidate_count": 1663,
+        "user_id": 672
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 673
+      },
+      {
+        "candidate_count": 1655,
+        "user_id": 674
+      },
+      {
+        "candidate_count": 1660,
+        "user_id": 675
+      },
+      {
+        "candidate_count": 1629,
+        "user_id": 676
+      },
+      {
+        "candidate_count": 1649,
+        "user_id": 677
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 678
+      },
+      {
+        "candidate_count": 1640,
+        "user_id": 679
+      },
+      {
+        "candidate_count": 1656,
+        "user_id": 680
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 681
+      },
+      {
+        "candidate_count": 1403,
+        "user_id": 682
+      },
+      {
+        "candidate_count": 1631,
+        "user_id": 683
+      },
+      {
+        "candidate_count": 1622,
+        "user_id": 684
+      },
+      {
+        "candidate_count": 1633,
+        "user_id": 686
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 687
+      },
+      {
+        "candidate_count": 1666,
+        "user_id": 688
+      },
+      {
+        "candidate_count": 1658,
+        "user_id": 689
+      },
+      {
+        "candidate_count": 1603,
+        "user_id": 690
+      },
+      {
+        "candidate_count": 1660,
+        "user_id": 691
+      },
+      {
+        "candidate_count": 1654,
+        "user_id": 692
+      },
+      {
+        "candidate_count": 1576,
+        "user_id": 693
+      },
+      {
+        "candidate_count": 1573,
+        "user_id": 694
+      },
+      {
+        "candidate_count": 1656,
+        "user_id": 695
+      },
+      {
+        "candidate_count": 1663,
+        "user_id": 696
+      },
+      {
+        "candidate_count": 1609,
+        "user_id": 697
+      },
+      {
+        "candidate_count": 1595,
+        "user_id": 698
+      },
+      {
+        "candidate_count": 1579,
+        "user_id": 699
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 700
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 701
+      },
+      {
+        "candidate_count": 1661,
+        "user_id": 702
+      },
+      {
+        "candidate_count": 1651,
+        "user_id": 703
+      },
+      {
+        "candidate_count": 1620,
+        "user_id": 704
+      },
+      {
+        "candidate_count": 1604,
+        "user_id": 705
+      },
+      {
+        "candidate_count": 1663,
+        "user_id": 706
+      },
+      {
+        "candidate_count": 1518,
+        "user_id": 707
+      },
+      {
+        "candidate_count": 1609,
+        "user_id": 708
+      },
+      {
+        "candidate_count": 1586,
+        "user_id": 709
+      },
+      {
+        "candidate_count": 1622,
+        "user_id": 710
+      },
+      {
+        "candidate_count": 1529,
+        "user_id": 711
+      },
+      {
+        "candidate_count": 1570,
+        "user_id": 712
+      },
+      {
+        "candidate_count": 1652,
+        "user_id": 714
+      },
+      {
+        "candidate_count": 1567,
+        "user_id": 715
+      },
+      {
+        "candidate_count": 1495,
+        "user_id": 716
+      },
+      {
+        "candidate_count": 1617,
+        "user_id": 717
+      },
+      {
+        "candidate_count": 1655,
+        "user_id": 718
+      },
+      {
+        "candidate_count": 1637,
+        "user_id": 719
+      },
+      {
+        "candidate_count": 1662,
+        "user_id": 720
+      },
+      {
+        "candidate_count": 1566,
+        "user_id": 721
+      },
+      {
+        "candidate_count": 1654,
+        "user_id": 722
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 723
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 725
+      },
+      {
+        "candidate_count": 1666,
+        "user_id": 726
+      },
+      {
+        "candidate_count": 1458,
+        "user_id": 727
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 728
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 729
+      },
+      {
+        "candidate_count": 1656,
+        "user_id": 730
+      },
+      {
+        "candidate_count": 1625,
+        "user_id": 731
+      },
+      {
+        "candidate_count": 1609,
+        "user_id": 733
+      },
+      {
+        "candidate_count": 1638,
+        "user_id": 734
+      },
+      {
+        "candidate_count": 1645,
+        "user_id": 735
+      },
+      {
+        "candidate_count": 1666,
+        "user_id": 736
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 737
+      },
+      {
+        "candidate_count": 1580,
+        "user_id": 738
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 739
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 740
+      },
+      {
+        "candidate_count": 1610,
+        "user_id": 741
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 742
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 743
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 744
+      },
+      {
+        "candidate_count": 1640,
+        "user_id": 745
+      },
+      {
+        "candidate_count": 1637,
+        "user_id": 746
+      },
+      {
+        "candidate_count": 1477,
+        "user_id": 747
+      },
+      {
+        "candidate_count": 1608,
+        "user_id": 748
+      },
+      {
+        "candidate_count": 1469,
+        "user_id": 749
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 750
+      },
+      {
+        "candidate_count": 1566,
+        "user_id": 751
+      },
+      {
+        "candidate_count": 1631,
+        "user_id": 752
+      },
+      {
+        "candidate_count": 1643,
+        "user_id": 753
+      },
+      {
+        "candidate_count": 1660,
+        "user_id": 754
+      },
+      {
+        "candidate_count": 1656,
+        "user_id": 755
+      },
+      {
+        "candidate_count": 1607,
+        "user_id": 756
+      },
+      {
+        "candidate_count": 1566,
+        "user_id": 757
+      },
+      {
+        "candidate_count": 1433,
+        "user_id": 758
+      },
+      {
+        "candidate_count": 1660,
+        "user_id": 759
+      },
+      {
+        "candidate_count": 1655,
+        "user_id": 760
+      },
+      {
+        "candidate_count": 1636,
+        "user_id": 761
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 762
+      },
+      {
+        "candidate_count": 1593,
+        "user_id": 763
+      },
+      {
+        "candidate_count": 1607,
+        "user_id": 764
+      },
+      {
+        "candidate_count": 1667,
+        "user_id": 765
+      },
+      {
+        "candidate_count": 1561,
+        "user_id": 766
+      },
+      {
+        "candidate_count": 1657,
+        "user_id": 767
+      },
+      {
+        "candidate_count": 1638,
+        "user_id": 768
+      },
+      {
+        "candidate_count": 1663,
+        "user_id": 769
+      },
+      {
+        "candidate_count": 1638,
+        "user_id": 770
+      },
+      {
+        "candidate_count": 1634,
+        "user_id": 771
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 772
+      },
+      {
+        "candidate_count": 1571,
+        "user_id": 773
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 775
+      },
+      {
+        "candidate_count": 1609,
+        "user_id": 776
+      },
+      {
+        "candidate_count": 1658,
+        "user_id": 777
+      },
+      {
+        "candidate_count": 1637,
+        "user_id": 778
+      },
+      {
+        "candidate_count": 1657,
+        "user_id": 779
+      },
+      {
+        "candidate_count": 1645,
+        "user_id": 780
+      },
+      {
+        "candidate_count": 1654,
+        "user_id": 781
+      },
+      {
+        "candidate_count": 1520,
+        "user_id": 782
+      },
+      {
+        "candidate_count": 1662,
+        "user_id": 783
+      },
+      {
+        "candidate_count": 1655,
+        "user_id": 784
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 785
+      },
+      {
+        "candidate_count": 1601,
+        "user_id": 786
+      },
+      {
+        "candidate_count": 1643,
+        "user_id": 787
+      },
+      {
+        "candidate_count": 1509,
+        "user_id": 788
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 789
+      },
+      {
+        "candidate_count": 1521,
+        "user_id": 790
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 791
+      },
+      {
+        "candidate_count": 1651,
+        "user_id": 792
+      },
+      {
+        "candidate_count": 1645,
+        "user_id": 793
+      },
+      {
+        "candidate_count": 1655,
+        "user_id": 794
+      },
+      {
+        "candidate_count": 1571,
+        "user_id": 795
+      },
+      {
+        "candidate_count": 1432,
+        "user_id": 796
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 797
+      },
+      {
+        "candidate_count": 1515,
+        "user_id": 798
+      },
+      {
+        "candidate_count": 1666,
+        "user_id": 799
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 800
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 801
+      },
+      {
+        "candidate_count": 1631,
+        "user_id": 802
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 803
+      },
+      {
+        "candidate_count": 1450,
+        "user_id": 804
+      },
+      {
+        "candidate_count": 1491,
+        "user_id": 805
+      },
+      {
+        "candidate_count": 1584,
+        "user_id": 806
+      },
+      {
+        "candidate_count": 1540,
+        "user_id": 807
+      },
+      {
+        "candidate_count": 1667,
+        "user_id": 808
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 809
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 810
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 811
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 812
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 814
+      },
+      {
+        "candidate_count": 1555,
+        "user_id": 815
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 816
+      },
+      {
+        "candidate_count": 1658,
+        "user_id": 817
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 818
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 819
+      },
+      {
+        "candidate_count": 1640,
+        "user_id": 821
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 822
+      },
+      {
+        "candidate_count": 1553,
+        "user_id": 823
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 824
+      },
+      {
+        "candidate_count": 1581,
+        "user_id": 825
+      },
+      {
+        "candidate_count": 1603,
+        "user_id": 826
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 827
+      },
+      {
+        "candidate_count": 1610,
+        "user_id": 828
+      },
+      {
+        "candidate_count": 1638,
+        "user_id": 829
+      },
+      {
+        "candidate_count": 1608,
+        "user_id": 830
+      },
+      {
+        "candidate_count": 1631,
+        "user_id": 831
+      },
+      {
+        "candidate_count": 1497,
+        "user_id": 833
+      },
+      {
+        "candidate_count": 1646,
+        "user_id": 834
+      },
+      {
+        "candidate_count": 1612,
+        "user_id": 835
+      },
+      {
+        "candidate_count": 1648,
+        "user_id": 836
+      },
+      {
+        "candidate_count": 1650,
+        "user_id": 837
+      },
+      {
+        "candidate_count": 1617,
+        "user_id": 838
+      },
+      {
+        "candidate_count": 1643,
+        "user_id": 839
+      },
+      {
+        "candidate_count": 1545,
+        "user_id": 840
+      },
+      {
+        "candidate_count": 1661,
+        "user_id": 841
+      },
+      {
+        "candidate_count": 1665,
+        "user_id": 842
+      },
+      {
+        "candidate_count": 1540,
+        "user_id": 843
+      },
+      {
+        "candidate_count": 1627,
+        "user_id": 844
+      },
+      {
+        "candidate_count": 1661,
+        "user_id": 845
+      },
+      {
+        "candidate_count": 1399,
+        "user_id": 846
+      },
+      {
+        "candidate_count": 1580,
+        "user_id": 847
+      },
+      {
+        "candidate_count": 1578,
+        "user_id": 848
+      },
+      {
+        "candidate_count": 1667,
+        "user_id": 849
+      },
+      {
+        "candidate_count": 1647,
+        "user_id": 850
+      },
+      {
+        "candidate_count": 1537,
+        "user_id": 851
+      },
+      {
+        "candidate_count": 1649,
+        "user_id": 852
+      },
+      {
+        "candidate_count": 1655,
+        "user_id": 853
+      },
+      {
+        "candidate_count": 1531,
+        "user_id": 854
+      },
+      {
+        "candidate_count": 1667,
+        "user_id": 855
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 856
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 857
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 858
+      },
+      {
+        "candidate_count": 1655,
+        "user_id": 859
+      },
+      {
+        "candidate_count": 1633,
+        "user_id": 860
+      },
+      {
+        "candidate_count": 1653,
+        "user_id": 861
+      },
+      {
+        "candidate_count": 1567,
+        "user_id": 862
+      },
+      {
+        "candidate_count": 1609,
+        "user_id": 863
+      },
+      {
+        "candidate_count": 1478,
+        "user_id": 864
+      },
+      {
+        "candidate_count": 1636,
+        "user_id": 865
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 866
+      },
+      {
+        "candidate_count": 1617,
+        "user_id": 867
+      },
+      {
+        "candidate_count": 1538,
+        "user_id": 868
+      },
+      {
+        "candidate_count": 1651,
+        "user_id": 869
+      },
+      {
+        "candidate_count": 1495,
+        "user_id": 870
+      },
+      {
+        "candidate_count": 1603,
+        "user_id": 871
+      },
+      {
+        "candidate_count": 1633,
+        "user_id": 872
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 873
+      },
+      {
+        "candidate_count": 1660,
+        "user_id": 874
+      },
+      {
+        "candidate_count": 1621,
+        "user_id": 875
+      },
+      {
+        "candidate_count": 1669,
+        "user_id": 876
+      },
+      {
+        "candidate_count": 1627,
+        "user_id": 877
+      },
+      {
+        "candidate_count": 1590,
+        "user_id": 878
+      },
+      {
+        "candidate_count": 1663,
+        "user_id": 879
+      },
+      {
+        "candidate_count": 1426,
+        "user_id": 880
+      },
+      {
+        "candidate_count": 1501,
+        "user_id": 881
+      },
+      {
+        "candidate_count": 1587,
+        "user_id": 882
+      },
+      {
+        "candidate_count": 1496,
+        "user_id": 883
+      },
+      {
+        "candidate_count": 1653,
+        "user_id": 884
+      },
+      {
+        "candidate_count": 1612,
+        "user_id": 885
+      },
+      {
+        "candidate_count": 1514,
+        "user_id": 886
+      },
+      {
+        "candidate_count": 1563,
+        "user_id": 887
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 888
+      },
+      {
+        "candidate_count": 1454,
+        "user_id": 889
+      },
+      {
+        "candidate_count": 1599,
+        "user_id": 890
+      },
+      {
+        "candidate_count": 1651,
+        "user_id": 891
+      },
+      {
+        "candidate_count": 1524,
+        "user_id": 892
+      },
+      {
+        "candidate_count": 1641,
+        "user_id": 893
+      },
+      {
+        "candidate_count": 1511,
+        "user_id": 894
+      },
+      {
+        "candidate_count": 1430,
+        "user_id": 896
+      },
+      {
+        "candidate_count": 1553,
+        "user_id": 897
+      },
+      {
+        "candidate_count": 1662,
+        "user_id": 898
+      },
+      {
+        "candidate_count": 1589,
+        "user_id": 899
+      },
+      {
+        "candidate_count": 1651,
+        "user_id": 900
+      },
+      {
+        "candidate_count": 1596,
+        "user_id": 901
+      },
+      {
+        "candidate_count": 1649,
+        "user_id": 902
+      },
+      {
+        "candidate_count": 1588,
+        "user_id": 903
+      },
+      {
+        "candidate_count": 1651,
+        "user_id": 904
+      },
+      {
+        "candidate_count": 1654,
+        "user_id": 905
+      },
+      {
+        "candidate_count": 1655,
+        "user_id": 906
+      },
+      {
+        "candidate_count": 1581,
+        "user_id": 907
+      },
+      {
+        "candidate_count": 1632,
+        "user_id": 908
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 909
+      },
+      {
+        "candidate_count": 1640,
+        "user_id": 910
+      },
+      {
+        "candidate_count": 1614,
+        "user_id": 911
+      },
+      {
+        "candidate_count": 1645,
+        "user_id": 912
+      },
+      {
+        "candidate_count": 1590,
+        "user_id": 913
+      },
+      {
+        "candidate_count": 1667,
+        "user_id": 914
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 915
+      },
+      {
+        "candidate_count": 1461,
+        "user_id": 916
+      },
+      {
+        "candidate_count": 1659,
+        "user_id": 917
+      },
+      {
+        "candidate_count": 1611,
+        "user_id": 918
+      },
+      {
+        "candidate_count": 1531,
+        "user_id": 919
+      },
+      {
+        "candidate_count": 1664,
+        "user_id": 920
+      },
+      {
+        "candidate_count": 1606,
+        "user_id": 921
+      },
+      {
+        "candidate_count": 1595,
+        "user_id": 922
+      },
+      {
+        "candidate_count": 1632,
+        "user_id": 923
+      },
+      {
+        "candidate_count": 1626,
+        "user_id": 924
+      },
+      {
+        "candidate_count": 1598,
+        "user_id": 927
+      },
+      {
+        "candidate_count": 1660,
+        "user_id": 928
+      },
+      {
+        "candidate_count": 1649,
+        "user_id": 929
+      },
+      {
+        "candidate_count": 1639,
+        "user_id": 930
+      },
+      {
+        "candidate_count": 1641,
+        "user_id": 931
+      },
+      {
+        "candidate_count": 1515,
+        "user_id": 932
+      },
+      {
+        "candidate_count": 1554,
+        "user_id": 933
+      },
+      {
+        "candidate_count": 1562,
+        "user_id": 934
+      },
+      {
+        "candidate_count": 1655,
+        "user_id": 935
+      },
+      {
+        "candidate_count": 1584,
+        "user_id": 936
+      },
+      {
+        "candidate_count": 1654,
+        "user_id": 937
+      },
+      {
+        "candidate_count": 1608,
+        "user_id": 938
+      },
+      {
+        "candidate_count": 1649,
+        "user_id": 939
+      },
+      {
+        "candidate_count": 1609,
+        "user_id": 940
+      },
+      {
+        "candidate_count": 1668,
+        "user_id": 941
+      },
+      {
+        "candidate_count": 1627,
+        "user_id": 942
+      },
+      {
+        "candidate_count": 1566,
+        "user_id": 943
+      }
+    ],
+    "candidate_policy": "full static u.item catalog minus items seen by that user in outer training",
+    "candidate_sets_sha256": "632974b026cfc175f6b45ff0cdd81495ea3154c405cc836c2aa1e4f5acde6f4c",
+    "k": 10,
+    "ranking_users": 905,
+    "relevance_threshold": 4
+  },
+  "run_completed_utc": "2026-12-20T14:16:25.478458+00:00",
+  "run_started_utc": "2026-12-20T14:16:14.298300+00:00",
+  "runtime_versions": {
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "python": "3.13.18",
+    "scikit_learn": "1.6.1"
+  },
+  "source": {
+    "source_commit": "dd0bd458640ea81facb29e18d8549bd0ebdae352",
+    "source_file_sha256": {
+      "scripts/run_wp4_wp5_outer_validation.py": "6d1df74a813609bbbd757180a0f90eafab078f1ea5359b938d919176835b477c",
+      "src/movie_recommender/data.py": "8e76dfde6c51bd1c4a79f2b021cb50b98b86064278aef7c5b98cde411ffc7ab8",
+      "src/movie_recommender/evaluation.py": "087401eba7b9a5aa41be90a77cf6b3d01192fc87733a3b8603d4799130b707ff",
+      "src/movie_recommender/explicit_mf.py": "a90b31508bb4b8367a81b51884f2edbdfc09d15393bd3e62c618edee2ebb4871",
+      "src/movie_recommender/models.py": "ce974092bdb8ee9585e5209b62949fbd565d0530fb266ef00bdf92864dd8e751"
+    },
+    "working_tree_dirty_at_run": false
+  },
+  "status": "completed_outer_validation_comparison"
+}
