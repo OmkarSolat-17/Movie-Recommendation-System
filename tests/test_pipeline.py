@@ -180,5 +180,9 @@ def test_movielens_loader_and_cli(tmp_path, frames, capsys):
     assert first == json.loads(output.read_text())
     assert set(first["models"]) == set(MODELS)
     assert "rmse" not in first["models"]["popularity"]
+    assert first["config"]["test_fraction"] == 0.2
+    assert "select_on_validation" not in first["config"]
+    assert "validation_fraction" not in first["config"]
+    assert "partitions" not in first
     assert len(first["data_sha256"]["u.data"]) == 64
     capsys.readouterr()
