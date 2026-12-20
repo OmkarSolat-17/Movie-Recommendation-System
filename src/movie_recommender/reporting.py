@@ -97,12 +97,9 @@ def _render_selection_markdown(report):
         (f"Recall@{k}", f"recall@{k}"),
         (f"NDCG@{k}", f"ndcg@{k}"),
     ]:
-        if key in test:
-            value = test[key]
-            display = (
-                "—" if value is None else f"{value:.6f}" if isinstance(value, float) else value
-            )
-            lines.append(f"| {label} | {display} |")
+        value = test.get(key)
+        display = "—" if value is None else f"{value:.6f}" if isinstance(value, float) else value
+        lines.append(f"| {label} | {display} |")
     if config.get("user_id") is not None:
         lines.extend(
             [

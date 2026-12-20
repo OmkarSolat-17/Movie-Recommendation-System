@@ -97,3 +97,41 @@ def test_validation_selection_markdown_separates_all_comparisons_from_one_test_r
     assert "global_mean" not in final_test_section
     assert "| 900 | A&#124;B &lt;script&gt; |" in final_test_section
     assert "<script>" not in text
+
+
+def test_validation_selection_markdown_shows_missing_test_metrics_as_dashes():
+    report = {
+        "config": {"user_id": None},
+        "partitions": {},
+        "validation_comparisons": {},
+        "selection": {
+            "model_kind": "popularity",
+            "configuration": {},
+            "selection_metric": "ndcg@10",
+            "selection_score": 0.5,
+            "relevance_threshold": 4,
+            "candidate_policy": "full catalog minus fitted-seen items",
+            "tie_breaker": "lexicographically smallest model identifier",
+        },
+        "test_results": {
+            "test_interactions": 10,
+            "test_users": 5,
+            "ranking_users": 4,
+            "precision@10": 0.125,
+            "recall@10": 0.25,
+            "ndcg@10": 0.5,
+        },
+        "split_protocol": {},
+        "environment": {},
+        "data_sha256": {},
+    }
+
+    text = render_markdown(report)
+    final_test_section = text.split("## Final test result — selected model only", maxsplit=1)[1]
+    final_test_section = final_test_section.split("## Reproducibility", maxsplit=1)[0]
+
+    assert "| RMSE | — |" in final_test_section
+    assert "| MAE | — |" in final_test_section
+    assert "| Precision@10 | 0.125000 |" in final_test_section
+    assert "| Recall@10 | 0.250000 |" in final_test_section
+    assert "| NDCG@10 | 0.500000 |" in final_test_section
