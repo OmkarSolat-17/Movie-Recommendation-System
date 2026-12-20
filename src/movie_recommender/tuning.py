@@ -108,6 +108,17 @@ class FullCatalogEvaluator:
             if frame.duplicated(["user_id", "movie_id"]).any():
                 raise ValueError(f"Fold {name} contains duplicate user/movie interactions")
 
+        train_pairs = set(zip(fold.train["user_id"], fold.train["movie_id"], strict=True))
+        validation_pairs = set(
+            zip(fold.validation["user_id"], fold.validation["movie_id"], strict=True)
+        )
+        overlap_count = len(train_pairs.intersection(validation_pairs))
+        if overlap_count:
+            raise ValueError(
+                f"Fold {fold.fold_id} has train/validation overlap: {overlap_count} shared "
+                "(user_id, movie_id) pair(s)"
+            )
+
         try:
             catalog = np.asarray(sorted(set(catalog_movie_ids)))
         except (TypeError, ValueError) as exc:

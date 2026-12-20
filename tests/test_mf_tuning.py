@@ -32,6 +32,17 @@ def _fold(train_rows, validation_rows, fold_id="fold-test"):
     )
 
 
+def _assert_overlap_rejected(fold, overlap_count):
+    expected = (
+        f"Fold {fold.fold_id} has train/validation overlap: {overlap_count} shared "
+        "(user_id, movie_id) pair(s)"
+    )
+    for _ in range(2):
+        with pytest.raises(ValueError) as error:
+            FullCatalogEvaluator(fold, [10, 20, 30, 40, 50, 60])
+        assert str(error.value) == expected
+
+
 def _result(config, fold_id, epoch, ndcg=0.8, rmse=0.9):
     return FoldTuningResult(
         fold_id=fold_id,
@@ -109,6 +120,71 @@ def test_relevant_validation_item_must_be_in_the_recommendation_catalog():
 
     with pytest.raises(ValueError, match="relevant validation items absent from the catalog"):
         FullCatalogEvaluator(fold, [10, 20, 30])
+
+
+def test_evaluator_rejects_relevant_train_validation_overlap():
+    fold = _fold(
+        train_rows=[(1, 10, 5.0, 1)],
+        validation_rows=[(1, 10, 5.0, 2), (1, 20, 4.0, 3)],
+    )
+
+    _assert_overlap_rejected(fold, overlap_count=1)
+
+
+def test_evaluator_rejects_below_threshold_overlap_before_relevance_filtering():
+    fold = _fold(
+        train_rows=[(1, 10, 5.0, 1)],
+        validation_rows=[(1, 10, 2.0, 2), (1, 20, 4.0, 3)],
+    )
+
+    _assert_overlap_rejected(fold, overlap_count=1)
+
+
+def test_evaluator_rejects_overlap_for_user_outside_ranking_cohort():
+    fold = _fold(
+        train_rows=[(1, 10, 3.0, 1), (2, 30, 3.0, 1)],
+        validation_rows=[(1, 20, 5.0, 2), (2, 30, 2.0, 2)],
+    )
+
+    _assert_overlap_rejected(fold, overlap_count=1)
+
+
+def test_evaluator_rejects_all_overlaps_and_reports_deterministic_count():
+    fold = _fold(
+        train_rows=[(1, 10, 3.0, 1), (1, 20, 5.0, 2), (2, 30, 3.0, 1)],
+        validation_rows=[
+            (1, 10, 2.0, 3),
+            (1, 20, 3.0, 4),
+            (2, 30, 3.0, 2),
+            (1, 40, 5.0, 5),
+        ],
+        fold_id="multiple-overlaps",
+    )
+
+    _assert_overlap_rejected(fold, overlap_count=3)
+
+
+def test_minimal_non_overlapping_fold_still_evaluates():
+    fold = _fold(
+        train_rows=[(1, 10, 3.0, 1)],
+        validation_rows=[(1, 20, 4.0, 2)],
+    )
+    evaluator = FullCatalogEvaluator(fold, [10, 20], k=1)
+    model = ExplicitMF(ExplicitMFConfig(n_factors=1, epochs=1, seed=42)).fit(fold.train, epochs=1)
+
+    rmse, ndcg = evaluator.evaluate(model)
+
+    assert evaluator.cohort.user_ids == (1,)
+    assert evaluator.cohort.candidate_counts.tolist() == [1]
+    assert rmse == pytest.approx(1.0)
+    assert ndcg == pytest.approx(1.0)
+
+
+def test_empty_validation_keeps_the_existing_empty_cohort_failure():
+    fold = _fold(train_rows=[(1, 10, 3.0, 1)], validation_rows=[])
+
+    with pytest.raises(ValueError, match="fold-test.*no eligible ranking users"):
+        FullCatalogEvaluator(fold, [10, 20])
 
 
 def test_grid_contains_exact_24_configs_and_wp1_initialization_default():
