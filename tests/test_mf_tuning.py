@@ -1,6 +1,7 @@
 import itertools
 import math
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -30,6 +31,51 @@ def _fold(train_rows, validation_rows, fold_id="fold-test"):
         validation=pd.DataFrame(validation_rows, columns=columns),
         excluded_interactions=0,
     )
+
+
+def _dense_reference_ndcg(evaluator, model):
+    cohort = evaluator.cohort
+    cohort_user_rows = evaluator._map_ids(cohort.user_ids, model.user_index)
+    catalog_item_rows = evaluator._map_ids(cohort.catalog_movie_ids, model.item_index)
+    n_factors = model.config.n_factors
+    user_factors = np.zeros((len(cohort_user_rows), n_factors), dtype=np.float64)
+    item_factors = np.zeros((len(catalog_item_rows), n_factors), dtype=np.float64)
+    user_bias = np.zeros(len(cohort_user_rows), dtype=np.float64)
+    item_bias = np.zeros(len(catalog_item_rows), dtype=np.float64)
+
+    known_users = cohort_user_rows >= 0
+    known_items = catalog_item_rows >= 0
+    user_factors[known_users] = model.user_factors[cohort_user_rows[known_users]]
+    user_bias[known_users] = model.user_bias[cohort_user_rows[known_users]]
+    item_factors[known_items] = model.item_factors[catalog_item_rows[known_items]]
+    item_bias[known_items] = model.item_bias[catalog_item_rows[known_items]]
+
+    scores = user_factors @ item_factors.T
+    scores += model.mean
+    scores += user_bias[:, None]
+    scores += item_bias[None, :]
+    scores[~cohort.candidate_mask] = -np.inf
+    ranked_columns = np.argsort(-scores, axis=1, kind="stable")[:, : evaluator.k]
+    hits = np.take_along_axis(cohort.relevant_mask, ranked_columns, axis=1)
+    discounts = 1.0 / np.log2(np.arange(evaluator.k, dtype=np.float64) + 2.0)
+    dcg = hits @ discounts[: hits.shape[1]]
+    ideal_lengths = np.minimum(evaluator.k, cohort.relevant_counts)
+    idcg = np.fromiter(
+        (discounts[:length].sum() for length in ideal_lengths),
+        dtype=np.float64,
+        count=len(ideal_lengths),
+    )
+    return float(np.mean(dcg / idcg))
+
+
+def _assert_no_dense_cohort_masks(cohort):
+    dense_shape = (len(cohort.user_ids), len(cohort.catalog_movie_ids))
+    assert all(
+        not isinstance(value, np.ndarray) or value.shape != dense_shape
+        for value in vars(cohort).values()
+    )
+    assert all(positions.ndim == 1 for positions in cohort.seen_item_positions)
+    assert all(positions.ndim == 1 for positions in cohort.relevant_item_positions)
 
 
 def _assert_overlap_rejected(fold, overlap_count):
@@ -72,6 +118,88 @@ def test_ranking_cohort_uses_relevant_users_with_unseen_full_catalog_candidates(
     assert evaluator.cohort.relevant_counts.tolist() == [1]
     assert evaluator.cohort.candidate_mask.tolist() == [[False, False, True, True, True, True]]
     assert evaluator.cohort.relevant_mask.tolist() == [[False, False, False, True, False, False]]
+
+
+def test_compact_ranking_cohort_preserves_positions_counts_and_lazy_masks():
+    fold = _fold(
+        train_rows=[(1, 30, 3.0, 1), (2, 10, 3.0, 1), (2, 20, 3.0, 2)],
+        validation_rows=[
+            (1, 50, 4.0, 2),
+            (1, 40, 3.0, 3),
+            (2, 40, 5.0, 3),
+            (2, 50, 3.0, 4),
+            (3, 50, 5.0, 1),
+        ],
+    )
+    evaluator = FullCatalogEvaluator(fold, [10, 20, 30, 40, 50, 60])
+    cohort = evaluator.cohort
+
+    assert cohort.user_ids == (1, 2, 3)
+    assert cohort.catalog_movie_ids.tolist() == [10, 20, 30, 40, 50, 60]
+    assert [positions.tolist() for positions in cohort.seen_item_positions] == [[2], [0, 1], []]
+    assert [positions.tolist() for positions in cohort.relevant_item_positions] == [[4], [3], [4]]
+    assert cohort.candidate_counts.tolist() == [5, 4, 6]
+    assert cohort.relevant_counts.tolist() == [1, 1, 1]
+
+    expected_candidates = np.array(
+        [
+            [True, True, False, True, True, True],
+            [False, False, True, True, True, True],
+            [True, True, True, True, True, True],
+        ],
+        dtype=bool,
+    )
+    expected_relevant = np.array(
+        [
+            [False, False, False, False, True, False],
+            [False, False, False, True, False, False],
+            [False, False, False, False, True, False],
+        ],
+        dtype=bool,
+    )
+    candidate_mask = cohort.candidate_mask
+    relevant_mask = cohort.relevant_mask
+    np.testing.assert_array_equal(candidate_mask, expected_candidates)
+    np.testing.assert_array_equal(relevant_mask, expected_relevant)
+    assert candidate_mask.dtype == np.bool_
+    assert relevant_mask.dtype == np.bool_
+    assert cohort.candidate_mask is not candidate_mask
+    assert cohort.relevant_mask is not relevant_mask
+    _assert_no_dense_cohort_masks(cohort)
+
+
+def test_evaluation_uses_compact_cohort_and_matches_dense_reference(monkeypatch):
+    fold = _fold(
+        train_rows=[
+            (1, 10, 4.0, 1),
+            (1, 20, 3.0, 2),
+            (2, 10, 3.0, 1),
+            (2, 20, 4.0, 2),
+        ],
+        validation_rows=[
+            (1, 30, 5.0, 3),
+            (1, 40, 3.0, 4),
+            (2, 40, 5.0, 3),
+            (2, 30, 3.0, 4),
+            (3, 50, 5.0, 1),
+        ],
+    )
+    evaluator = FullCatalogEvaluator(fold, [10, 20, 30, 40, 50, 60], k=10)
+    model = ExplicitMF(ExplicitMFConfig(n_factors=2, epochs=1, seed=42)).fit(fold.train, epochs=1)
+    expected_ndcg = _dense_reference_ndcg(evaluator, model)
+    cohort = evaluator.cohort
+    _assert_no_dense_cohort_masks(cohort)
+
+    def reject_compatibility_mask(self):
+        pytest.fail("normal evaluation must not materialize compatibility masks")
+
+    monkeypatch.setattr(type(cohort), "candidate_mask", property(reject_compatibility_mask))
+    monkeypatch.setattr(type(cohort), "relevant_mask", property(reject_compatibility_mask))
+    rmse, ndcg = evaluator.evaluate(model)
+
+    assert math.isfinite(rmse)
+    assert ndcg == expected_ndcg
+    _assert_no_dense_cohort_masks(cohort)
 
 
 def test_fold_with_no_eligible_ranking_user_fails_clearly():

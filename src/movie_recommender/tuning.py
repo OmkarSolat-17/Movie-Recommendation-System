@@ -26,14 +26,30 @@ RELEVANCE_THRESHOLD = 4
 
 @dataclass(frozen=True)
 class RankingCohort:
-    """Full-catalog ranking candidates and relevant labels for eligible users."""
+    """Compact full-catalog cohort with lazily materialized mask compatibility."""
 
     user_ids: tuple
     catalog_movie_ids: np.ndarray
-    candidate_mask: np.ndarray
-    relevant_mask: np.ndarray
+    seen_item_positions: tuple[np.ndarray, ...]
+    relevant_item_positions: tuple[np.ndarray, ...]
     candidate_counts: np.ndarray
     relevant_counts: np.ndarray
+
+    @property
+    def candidate_mask(self) -> np.ndarray:
+        """Materialize the legacy candidate mask without retaining it on the cohort."""
+        mask = np.ones((len(self.user_ids), len(self.catalog_movie_ids)), dtype=bool)
+        for row, seen_positions in enumerate(self.seen_item_positions):
+            mask[row, seen_positions] = False
+        return mask
+
+    @property
+    def relevant_mask(self) -> np.ndarray:
+        """Materialize the legacy relevant mask without retaining it on the cohort."""
+        mask = np.zeros((len(self.user_ids), len(self.catalog_movie_ids)), dtype=bool)
+        for row, relevant_positions in enumerate(self.relevant_item_positions):
+            mask[row, relevant_positions] = True
+        return mask
 
 
 @dataclass(frozen=True)
@@ -171,6 +187,8 @@ class FullCatalogEvaluator:
 
         eligible = []
         candidate_counts = []
+        seen_item_positions = []
+        relevant_item_positions = []
         for user_id in sorted(relevant_by_user):
             relevant = relevant_by_user[user_id]
             missing = relevant.difference(self._catalog_position)
@@ -188,30 +206,41 @@ class FullCatalogEvaluator:
                 eligible.append(user_id)
                 candidate_counts.append(n_candidates)
 
+                seen_positions = np.fromiter(
+                    (
+                        self._catalog_position[movie_id]
+                        for movie_id in seen
+                        if movie_id in self._catalog_position
+                    ),
+                    dtype=np.int64,
+                )
+                seen_positions.sort()
+                relevant_positions = np.fromiter(
+                    (self._catalog_position[movie_id] for movie_id in relevant),
+                    dtype=np.int64,
+                    count=len(relevant),
+                )
+                relevant_positions.sort()
+                seen_item_positions.append(seen_positions)
+                relevant_item_positions.append(relevant_positions)
+
         if not eligible:
             raise ValueError(
                 f"Fold {fold.fold_id} has no eligible ranking users; each fold requires at least "
                 "one user with a validation rating >= 4 and one unseen catalog candidate"
             )
 
-        candidate_mask = np.ones((len(eligible), len(self._catalog_movie_ids)), dtype=bool)
-        relevant_mask = np.zeros_like(candidate_mask)
-        for row, user_id in enumerate(eligible):
-            seen = seen_by_user.get(user_id, set())
-            for movie_id in seen:
-                catalog_column = self._catalog_position.get(movie_id)
-                if catalog_column is not None:
-                    candidate_mask[row, catalog_column] = False
-            for movie_id in relevant_by_user[user_id]:
-                relevant_mask[row, self._catalog_position[movie_id]] = True
-
         return RankingCohort(
             user_ids=tuple(eligible),
             catalog_movie_ids=self._catalog_movie_ids.copy(),
-            candidate_mask=candidate_mask,
-            relevant_mask=relevant_mask,
+            seen_item_positions=tuple(seen_item_positions),
+            relevant_item_positions=tuple(relevant_item_positions),
             candidate_counts=np.asarray(candidate_counts, dtype=np.int64),
-            relevant_counts=relevant_mask.sum(axis=1, dtype=np.int64),
+            relevant_counts=np.fromiter(
+                (len(positions) for positions in relevant_item_positions),
+                dtype=np.int64,
+                count=len(relevant_item_positions),
+            ),
         )
 
     def evaluate(self, model: ExplicitMF) -> tuple[float, float]:
@@ -260,14 +289,21 @@ class FullCatalogEvaluator:
         scores += model.mean
         scores += user_bias[:, None]
         scores += item_bias[None, :]
-        if not np.isfinite(scores[self.cohort.candidate_mask]).all():
-            raise FloatingPointError("ExplicitMF produced a non-finite recommendation score")
-        scores[~self.cohort.candidate_mask] = -np.inf
+        candidate_row_mask = np.ones(len(self.cohort.catalog_movie_ids), dtype=bool)
+        for row, seen_positions in enumerate(self.cohort.seen_item_positions):
+            candidate_row_mask.fill(True)
+            candidate_row_mask[seen_positions] = False
+            if not np.isfinite(scores[row, candidate_row_mask]).all():
+                raise FloatingPointError("ExplicitMF produced a non-finite recommendation score")
+        for row, seen_positions in enumerate(self.cohort.seen_item_positions):
+            scores[row, seen_positions] = -np.inf
 
         # The catalog is sorted by movie ID; stable descending-score sorting gives
         # the same deterministic ascending-ID tie-break as the existing recommender.
         ranked_columns = np.argsort(-scores, axis=1, kind="stable")[:, : self.k]
-        hits = np.take_along_axis(self.cohort.relevant_mask, ranked_columns, axis=1)
+        hits = np.empty(ranked_columns.shape, dtype=bool)
+        for row, relevant_positions in enumerate(self.cohort.relevant_item_positions):
+            hits[row] = np.isin(ranked_columns[row], relevant_positions)
         discounts = 1.0 / np.log2(np.arange(self.k, dtype=np.float64) + 2.0)
         dcg = hits @ discounts[: hits.shape[1]]
         ideal_lengths = np.minimum(self.k, self.cohort.relevant_counts)
