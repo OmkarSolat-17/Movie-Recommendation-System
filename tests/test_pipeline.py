@@ -106,6 +106,86 @@ def test_simple_baseline_fit_does_not_allocate_user_item_matrix(monkeypatch, fra
 
 
 @pytest.mark.parametrize("kind", MODELS)
+def test_legacy_predict_matches_scores_without_full_catalog_scoring(monkeypatch, frames, kind):
+    ratings, movies = frames
+    model = Recommender(kind, alpha=0.35).fit(ratings, movies)
+    pairs = (
+        (51, 400),
+        (999, 400),
+        (51, 2000),
+        (999, 2000),
+        (51, -123),
+        (999, -123),
+    )
+    expected = []
+    for user_id, movie_id in pairs:
+        index = model.item_index.get(movie_id)
+        expected.append(model.mean if index is None else float(model.scores(user_id)[index]))
+
+    def reject_full_catalog_scoring(*args, **kwargs):
+        pytest.fail("predict() must not call scores() for a single item")
+
+    monkeypatch.setattr(model, "scores", reject_full_catalog_scoring)
+    # Scalar and vector paths use the same float64 values and arithmetic; this
+    # tolerance permits harmless scalar/vector rounding without hiding score changes.
+    for (user_id, movie_id), expected_score in zip(pairs, expected, strict=True):
+        assert model.predict(user_id, movie_id) == pytest.approx(
+            expected_score, rel=1e-12, abs=1e-12
+        )
+
+
+@pytest.mark.parametrize(
+    ("kind", "raw_cf", "clipped_cf"),
+    [
+        ("svd", -2.0, 1.0),
+        ("svd", 7.0, 5.0),
+        ("hybrid", -2.0, 1.0),
+        ("hybrid", 7.0, 5.0),
+    ],
+)
+def test_scalar_prediction_preserves_svd_clipping_and_hybrid_weighting(
+    monkeypatch, frames, kind, raw_cf, clipped_cf
+):
+    ratings, movies = frames
+    alpha = 0.35
+    model = Recommender(kind, alpha=alpha).fit(ratings, movies)
+    user_row = model.user_index[51]
+    item_index = model.item_index[400]
+    model.cf[user_row, item_index] = raw_cf
+
+    if kind == "svd":
+        expected = clipped_cf
+    else:
+        content_score = 1 + 4 * model.content[user_row, item_index]
+        expected = alpha * clipped_cf + (1 - alpha) * content_score
+    vector_score = float(model.scores(51)[item_index])
+    assert vector_score == pytest.approx(expected, rel=1e-12, abs=1e-12)
+
+    def reject_full_catalog_scoring(*args, **kwargs):
+        pytest.fail("predict() must not call scores() for a single item")
+
+    monkeypatch.setattr(model, "scores", reject_full_catalog_scoring)
+    assert model.predict(51, 400) == pytest.approx(expected, rel=1e-12, abs=1e-12)
+
+
+def test_popularity_scalar_prediction_does_not_clip_raw_counts(monkeypatch, frames):
+    ratings, movies = frames
+    additional_ratings = pd.DataFrame(
+        [(user_id, 400, 3, 10) for user_id in range(100, 106)], columns=ratings.columns
+    )
+    train = pd.concat([ratings, additional_ratings], ignore_index=True)
+    model = Recommender("popularity").fit(train, movies)
+    expected = float(model.scores(51)[model.item_index[400]])
+    assert expected == 8.0
+
+    def reject_full_catalog_scoring(*args, **kwargs):
+        pytest.fail("predict() must not call scores() for a single item")
+
+    monkeypatch.setattr(model, "scores", reject_full_catalog_scoring)
+    assert model.predict(51, 400) == expected
+
+
+@pytest.mark.parametrize("kind", MODELS)
 def test_holdout_changes_cannot_change_predictions(frames, kind):
     ratings, movies = frames
     train, test = split_interactions(ratings)

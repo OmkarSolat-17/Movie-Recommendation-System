@@ -112,6 +112,25 @@ class Recommender:
             return content
         return self.alpha * np.clip(self.cf[row], 1, 5) + (1 - self.alpha) * content
 
+    def _legacy_score_at_index(self, user_id, index):
+        """Return the scalar equivalent of ``scores(user_id)[index]``."""
+        if user_id not in self.user_index:
+            return float(self.item_means[index])
+        if self.kind == "global_mean":
+            return float(self.mean)
+        if self.kind == "item_mean":
+            return float(self.item_means[index])
+        if self.kind == "popularity":
+            return float(self.counts[index])
+
+        row = self.user_index[user_id]
+        if self.kind == "svd":
+            return float(np.clip(self.cf[row, index], 1, 5))
+        content = 1 + 4 * self.content[row, index]
+        if self.kind == "content":
+            return float(content)
+        return float(self.alpha * np.clip(self.cf[row, index], 1, 5) + (1 - self.alpha) * content)
+
     def _explicit_scores(self, user_id):
         """Score the full catalog with WP1 raw-score and cold-start behavior."""
         model = self.explicit_mf
@@ -138,7 +157,7 @@ class Recommender:
         if self.kind == EXPLICIT_MODEL_KIND:
             return self.explicit_mf.predict(user_id, movie_id)
         index = self.item_index.get(movie_id)
-        return self.mean if index is None else float(self.scores(user_id)[index])
+        return self.mean if index is None else self._legacy_score_at_index(user_id, index)
 
     def recommend(self, user_id, k=10):
         """Rank all unseen catalog items, breaking score ties by ascending movie ID."""
