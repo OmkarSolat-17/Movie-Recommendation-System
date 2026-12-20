@@ -80,7 +80,7 @@ scikit-learn 1.9.1. The installed requirements passed `python -m pip check`.
 | `pytest -q` | **85 passed in 1.50s** |
 | `ruff check .` | All checks passed |
 | `ruff format --check .` | 21 files already formatted |
-| `movie-recommender --help` | Exit 0; both workflows/options displayed |
+| `PYTHONPATH=src python -m movie_recommender.cli --help` | Exit 0; both workflows/options displayed |
 | `git diff --check` | Passed during final review |
 
 ### MovieLens 100K validation-selection run
@@ -88,7 +88,8 @@ scikit-learn 1.9.1. The installed requirements passed `python -m pip check`.
 Command:
 
 ```bash
-movie-recommender --data-dir /tmp/mrs-ml100k-m1/ml-100k \
+PYTHONPATH=src python -m movie_recommender.cli \
+  --data-dir /tmp/mrs-ml100k-m1/ml-100k \
   --select-on-validation \
   --output /tmp/mrs-m12-selection.json \
   --markdown /tmp/mrs-m12-selection.md
@@ -135,3 +136,7 @@ reported:
 No competing candidate was evaluated on test for selection. These are offline
 MovieLens 100K measurements, not evidence of production recommendation quality.
 The CI Python 3.11/3.12 matrix and hosted CI were not run locally for this change.
+The temporary validation environment did not have the installed `movie-recommender`
+console-script wrapper, so CLI help and the experiment were run through
+`python -m movie_recommender.cli`; the packaged console-script installation path was
+not independently exercised here. No dependency installation was performed.
