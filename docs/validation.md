@@ -67,7 +67,71 @@ the final full-regression result:
 | CLI integration | Four focused test modules: 32 passed; CLI `--help` exited 0 |
 | Report rendering | `pytest -q tests/test_reporting.py tests/test_cli_selection.py`: 4 passed |
 
-Ruff lint and format checks passed at each stage. The final full-suite result, final
-working-tree/commit review, and any real-data experiment (if available) are recorded
-separately after the final regression stage. These staged checks used synthetic test
-fixtures; they are not a real MovieLens benchmark.
+Ruff lint and format checks passed at each stage. The focused tests use synthetic
+fixtures; those checks alone are not a real MovieLens benchmark.
+
+## Milestone 1.2 final regression and MovieLens 100K experiment (2026-12-18)
+
+Local environment: Python 3.13.18, NumPy 2.4.6, pandas 2.3.3, and
+scikit-learn 1.9.1. The installed requirements passed `python -m pip check`.
+
+| Final check | Observed result |
+| --- | --- |
+| `pytest -q` | **85 passed in 1.50s** |
+| `ruff check .` | All checks passed |
+| `ruff format --check .` | 21 files already formatted |
+| `movie-recommender --help` | Exit 0; both workflows/options displayed |
+| `git diff --check` | Passed during final review |
+
+### MovieLens 100K validation-selection run
+
+Command:
+
+```bash
+movie-recommender --data-dir /tmp/mrs-ml100k-m1/ml-100k \
+  --select-on-validation \
+  --output /tmp/mrs-m12-selection.json \
+  --markdown /tmp/mrs-m12-selection.md
+```
+
+The input files matched the previously recorded MovieLens 100K hashes:
+
+- `u.data`: `06416e597f82b7342361e41163890c81036900f418ad91315590814211dca490`
+- `u.item`: `553841ebc7de3a0fd0d6b62a204ea30c1e651aacfb2814c7a6584ac52f2c5701`
+
+The per-user chronological split produced 100,000 interactions:
+
+| Partition | Interactions | Share | Users represented |
+| --- | ---: | ---: | ---: |
+| Train | 69,090 | 69.090% | 943 |
+| Validation | 15,455 | 15.455% | 943 |
+| Test | 15,455 | 15.455% | 943 |
+
+All six default configurations were fitted on train and compared on validation
+using NDCG@10 with relevance threshold 4. The validation ranking cohort contained
+905 users.
+
+| Model | RMSE | MAE | Precision@10 | Recall@10 | NDCG@10 | Ranking users |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| global_mean | 1.159942 | 0.961482 | 0.021989 | 0.025903 | 0.028461 | 905 |
+| item_mean | 1.055844 | 0.845194 | 0.000221 | 0.000395 | 0.000330 | 905 |
+| popularity | — | — | 0.053591 | 0.073189 | **0.072981** | 905 |
+| svd | 2.484674 | 2.220407 | 0.004751 | 0.003069 | 0.009353 | 905 |
+| content | 1.477288 | 1.206262 | 0.014807 | 0.018198 | 0.020350 | 905 |
+| hybrid | 2.077452 | 1.822157 | 0.003094 | 0.002346 | 0.006134 | 905 |
+
+The frozen winner was **popularity** with unrounded validation NDCG@10
+`0.072981021983447344`. Its stored configuration was `factors=20`, `seed=42`,
+`alpha=0.7` (the popularity scorer does not use rating-error metrics). After
+refitting that configuration on train + validation, the one final test evaluation
+reported:
+
+- Test interactions/users: **15,455 / 943**; ranking cohort: **895 users**
+- Precision@10: **0.06256983240223464**
+- Recall@10: **0.07841569373821278**
+- NDCG@10: **0.08363798184122044**
+- RMSE/MAE: unavailable for popularity counts, not zero
+
+No competing candidate was evaluated on test for selection. These are offline
+MovieLens 100K measurements, not evidence of production recommendation quality.
+The CI Python 3.11/3.12 matrix and hosted CI were not run locally for this change.
