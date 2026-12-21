@@ -88,7 +88,7 @@ class Recommender:
             vectors = TfidfVectorizer(
                 tokenizer=str.split, token_pattern=None, lowercase=False
             ).fit_transform(genres.replace("", "unknown"))
-            profiles = normalize(matrix @ vectors)
+            profiles = normalize(matrix @ vectors, copy=False)
             self.content = np.asarray(profiles @ vectors.T.toarray())
         return self
 

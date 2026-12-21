@@ -3,6 +3,8 @@ import json
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.preprocessing import normalize as sklearn_normalize
 
 import movie_recommender.models as models_module
 from movie_recommender.cli import MODELS, main
@@ -11,6 +13,19 @@ from movie_recommender.evaluation import evaluate
 from movie_recommender.models import Recommender
 
 BASELINE_KINDS = ("global_mean", "item_mean", "popularity")
+
+
+def _legacy_content_scores(train, movies, model):
+    """Reproduce the pre-optimization dense content-profile path."""
+    matrix = np.zeros((len(model.user_ids), len(model.movie_ids)))
+    for row in train.itertuples():
+        matrix[model.user_index[row.user_id], model.item_index[row.movie_id]] = row.rating
+    genres = movies.set_index("movie_id").loc[model.movie_ids, "genres"]
+    vectors = TfidfVectorizer(
+        tokenizer=str.split, token_pattern=None, lowercase=False
+    ).fit_transform(genres.replace("", "unknown"))
+    profiles = sklearn_normalize(matrix @ vectors)
+    return np.asarray(profiles @ vectors.T.toarray())
 
 
 @pytest.mark.parametrize("strategy", ["temporal", "random"])
@@ -82,6 +97,52 @@ def test_legacy_baseline_outputs_match_expected_behavior(frames, kind):
     assert model.recommend(51, 2) == [400, 2000]
     # Unknown users retain the existing item-mean fallback for all three models.
     assert model.recommend(999, 5) == [10, 400, 2000, 70, 900]
+
+
+@pytest.mark.parametrize("kind", ["content", "hybrid"])
+def test_in_place_content_profiles_match_legacy_scores_and_order(monkeypatch, frames, kind):
+    ratings, movies = frames
+    alpha = 0.35
+    original_normalize = models_module.normalize
+    normalization_calls = []
+
+    def record_normalize(values, *args, **kwargs):
+        result = original_normalize(values, *args, **kwargs)
+        normalization_calls.append((values, result, kwargs.get("copy")))
+        return result
+
+    monkeypatch.setattr(models_module, "normalize", record_normalize)
+    model = Recommender(kind, factors=2, seed=7, alpha=alpha).fit(ratings, movies)
+    legacy_content = _legacy_content_scores(ratings, movies, model)
+
+    assert len(normalization_calls) == 1
+    profile_input, profile_output, copy = normalization_calls[0]
+    assert copy is False
+    assert profile_output is profile_input
+    np.testing.assert_array_equal(model.content, legacy_content)
+
+    for user_id in [*model.user_ids.tolist(), 999]:
+        if user_id not in model.user_index:
+            expected_scores = model.item_means
+        else:
+            row = model.user_index[user_id]
+            content_scores = 1.0 + 4.0 * legacy_content[row]
+            if kind == "content":
+                expected_scores = content_scores
+            else:
+                expected_scores = alpha * np.clip(model.cf[row], 1, 5) + (1 - alpha) * (
+                    content_scores
+                )
+        np.testing.assert_array_equal(model.scores(user_id), expected_scores)
+
+        candidate_indices = [
+            index
+            for index, movie_id in enumerate(model.movie_ids)
+            if movie_id not in model.seen.get(user_id, set())
+        ]
+        candidate_indices.sort(key=lambda index: (-expected_scores[index], model.movie_ids[index]))
+        expected_recommendations = [int(model.movie_ids[index]) for index in candidate_indices[:10]]
+        assert model.recommend(user_id, 10) == expected_recommendations
 
 
 @pytest.mark.parametrize("kind", BASELINE_KINDS)
