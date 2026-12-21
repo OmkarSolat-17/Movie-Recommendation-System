@@ -3,16 +3,15 @@
 <p align="center">
   <img src="https://github.com/OmkarSolat-17/Movie-Recommendation-System/actions/workflows/ci.yml/badge.svg" alt="CI">
   <img src="https://img.shields.io/badge/Python-3.11+-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
-  <img src="https://img.shields.io/badge/Tests-Passing-2EA44F?style=flat-square&logo=pytest" alt="Tests">
   <img src="https://img.shields.io/badge/Models-7%20%281%20opt--in%29-blueviolet?style=flat-square" alt="Models (six defaults plus optional Explicit MF)">
   <img src="https://img.shields.io/badge/License-MIT-yellow?style=flat-square" alt="License">
   <img src="https://img.shields.io/badge/Metrics-RMSE%20%7C%20NDCG%40K%20%7C%20P%40K-orange?style=flat-square" alt="Metrics">
 </p>
 
 <p align="center">
-  <b>Compare 6 default recommendation algorithms, with an optional Explicit MF model.</b><br>
-  SVD · TF-IDF · Hybrid · Popularity · Item Mean · Global Mean · Explicit MF (opt-in)<br>
-  <sub>Reproducible. CPU-only. No data download needed to try the demo.</sub>
+  <b>Seven model types: six default recommenders plus optional Explicit MF.</b><br>
+  SVD · Content (TF-IDF) · Hybrid · Popularity · Item Mean · Global Mean · Explicit MF (opt-in)<br>
+  <sub>Seeded, CPU-only workflows. No dataset download needed for the synthetic demo.</sub>
 </p>
 
 <p align="center">
@@ -25,7 +24,7 @@
 
 ## 📊 Results
 
-> ⚠️ These are **synthetic smoke-test results** — not a real benchmark. This historical table covers the six default models only; the opt-in Explicit MF model is not included. Run with MovieLens 100K for meaningful numbers. The point is that the listed models are evaluated identically, on the same split, with no data leakage.
+> ⚠️ These are **synthetic smoke-test results**, not a real benchmark or evidence of recommendation quality. The table covers the six default CLI models; the opt-in Explicit MF model is not included. Use MovieLens 100K only for a larger offline evaluation, and interpret its results within the recorded split and candidate protocol—not as production evidence. Separate historical MovieLens reports under [`docs/experiments/`](docs/experiments/) have their own provenance and protocols; they are not comparable to this toy table by default.
 
 | Model | RMSE | MAE | Precision@3 | Recall@3 | NDCG@3 |
 |:------|----:|----:|------------:|---------:|-------:|
@@ -89,7 +88,7 @@
 
 ## 🚀 Quick Start
 
-Python **3.11 or newer**. From the repository root:
+`pyproject.toml` declares Python **3.11 or newer**; the CI matrix currently tests 3.11 and 3.12, not every newer release. Runtime dependency ranges live in `pyproject.toml`; `requirements-dev.lock` pins the test/lint environment used by CI. No separate `requirements.txt` is maintained. From the repository root:
 
 ```bash
 python -m venv .venv
@@ -142,14 +141,17 @@ prediction behavior, cold starts, limitations, and controlled-run command.
 
 ### Opt in to validation-based model selection
 
-The original two-way CLI remains the default. To compare the six existing default
-configurations on validation and reserve test for the selected model, run:
+The original two-way CLI remains the default. To compare the six default model
+kinds on validation and reserve test for the selected model, run:
 
 ```bash
 movie-recommender --data-dir data/ml-100k --select-on-validation \
   --validation-fraction 0.15 --test-fraction 0.15 \
   --output artifacts/selection.json --markdown artifacts/selection.md
 ```
+
+Add `--include-explicit-mf` to compare all seven kinds; Explicit MF stays on its
+frozen configuration and is not retuned by the legacy `--factors` or `--alpha` flags.
 
 This mode fixes selection to raw NDCG@10 with relevance threshold 4. It uses the
 existing defaults (`factors=20`, `seed=42`, `alpha=0.7`); model-configuration,
@@ -161,20 +163,22 @@ can differ; the JSON/Markdown report records the realized counts and proportions
 
 ## 🧠 Models
 
-The default two-way run evaluates the six legacy models on the same holdout;
-`--include-explicit-mf` adds Explicit MF. Selection mode compares the six default
-candidates or seven when that flag is set, then evaluates only the frozen winner on
-test. Both workflows use the same full-catalog candidate policy:
+Seven model kinds are implemented. The CLI's default two-way run evaluates the six
+legacy kinds; `--include-explicit-mf` opts into the seventh. Validation selection uses
+the same six-or-seven candidate set, then evaluates only the frozen winner on test.
+The Python API constructor `Recommender()` defaults to `hybrid`; this is distinct
+from the CLI's six-model default. All comparison workflows use the same full-catalog
+candidate policy:
 
-| Model | Approach | Rating Error? |
-|:------|:---------|:------------:|
-| **Global Mean** | Training global rating mean | ✅ |
-| **Item Mean** | Training mean per movie, global fallback | ✅ |
-| **Popularity** | Training interaction count per movie | ❌ (counts ≠ ratings) |
-| **SVD** | Truncated SVD of zero-filled training matrix, clipped to [1, 5] | ✅ |
-| **Content** | Cosine similarity of rating-weighted user genre profile × movie TF-IDF | ✅ |
-| **Hybrid** | `α × SVD + (1-α) × Content` (default α = 0.7) | ✅ |
-| **Explicit MF (opt-in)** | Observed-only bias + latent-factor model; frozen one-epoch config | ✅ |
+| Kind | Model | CLI availability | Approach | Rating Error? |
+|:-----|:------|:-----------------|:---------|:------------:|
+| `global_mean` | **Global Mean** | Default | Training global rating mean | ✅ |
+| `item_mean` | **Item Mean** | Default | Training mean per movie, global fallback | ✅ |
+| `popularity` | **Popularity** | Default | Training interaction count per movie | ❌ (counts ≠ ratings) |
+| `svd` | **SVD** | Default | Truncated SVD of zero-filled training matrix, clipped to [1, 5] | ✅ |
+| `content` | **Content** | Default | Rating-weighted user genre profile × movie TF-IDF | ✅ |
+| `hybrid` | **Hybrid** | Default | `α × SVD + (1-α) × Content` (default α = 0.7) | ✅ |
+| `explicit_mf` | **Explicit MF** | Opt-in | Observed-only bias + latent-factor model; frozen one-epoch config | ✅ |
 
 **Key design decisions:**
 - IDs are dictionary-mapped independently for users and movies — never inferred with `id - 1`
@@ -202,10 +206,11 @@ per-user temporal split, **not** a global cutoff.
 The selection workflow follows **Load → Split → Train → Validate → Select → Freeze →
 Refit → Test → Report**:
 
-1. Fit each of the six existing models on train only, using current defaults
-   (`factors=20`, `seed=42`, `alpha=0.7`); no grid search or model changes.
-2. Evaluate all six on validation with full-catalog candidates and fixed binary
-   macro NDCG@10, where a held-out rating of at least 4 is relevant.
+1. Fit the six legacy kinds on train only, using current defaults (`factors=20`,
+   `seed=42`, `alpha=0.7`). `--include-explicit-mf` adds the frozen seventh candidate;
+   no grid search or model changes occur.
+2. Evaluate every enabled candidate on validation with full-catalog candidates and
+   fixed binary macro NDCG@10, where a held-out rating of at least 4 is relevant.
 3. Select using the unrounded validation NDCG@10. Exact ties go to the
    lexicographically smallest model identifier. If validation has no user with a
    relevant item, fail clearly without selecting a fallback.
@@ -255,9 +260,9 @@ users with at least one relevant held-out item.
 - Per-user temporal splitting is **not** a global time cutoff — another user's later training activity can precede a particular user's test event. Use a global cutoff for deployment-time studies.
 - Zero-filled SVD treats missing ratings as zero — a transparent baseline, not observed-only matrix factorization.
 - Content score scaling is heuristic, not calibrated.
-- Dense user-item score matrices are used for MovieLens 100K-scale experiments — not intended for million-user production catalogs.
+- The legacy SVD, Content, and Hybrid fits build dense user×movie matrices; SVD retains a reconstruction and Content retains full user×movie content scores (Hybrid retains both). Recommendation still scores the full catalog and fully sorts unseen candidates on each nonempty request. Buffer reuse reduces some temporaries but not these asymptotic costs; this is not a million-user production system. Explicit MF avoids the dense zero-filled user×movie fit matrix but still scores and sorts the full catalog whenever unseen candidates remain.
 - Unobserved items are not known negatives. Offline ranking scores reflect exposure bias.
-- The opt-in workflow selects among the six default model kinds; it does **not** tune factors, alpha, or thresholds. Defaults have not been optimized. Any future tuning must happen on validation, with the test partition kept untouched.
+- Validation selection compares the six default model kinds, or seven with `--include-explicit-mf`; it does **not** tune factors, alpha, or thresholds. Defaults have not been optimized. Any future tuning must happen on validation, with the test partition kept untouched.
 - **No quality improvement over baselines is asserted.**
 
 ---
@@ -266,33 +271,39 @@ users with at least one relevant held-out item.
 
 ```
 src/movie_recommender/
-  data.py          # MovieLens input validation and interaction splits
-  models.py        # Explicit ID maps and six train-only scorers
-  evaluation.py    # Partition-labeled errors and full-catalog ranking metrics
-  selection.py     # Validation-only selection, freeze, and train+validation refit
-  cli.py           # Legacy comparison and opt-in validation-selection workflows
-  reporting.py     # Separate validation and selected-test Markdown summaries
+  cli.py             # Two-way comparison and opt-in validation-selection workflows
+  data.py            # Input validation and two-/three-way interaction splits
+  evaluation.py      # Partition-labeled errors and full-catalog ranking metrics
+  explicit_mf.py     # Observed-only explicit-feedback matrix factorization
+  models.py          # Six legacy kinds, ID maps, and shared recommender API
+  reporting.py       # JSON/Markdown reports with partition separation
+  selection.py       # Validation-only selection, freeze, and refit
+  tuning.py          # Inner-fold Explicit MF tuning and checkpoint selection
 
 examples/
-  make_demo.py     # Generates synthetic smoke-test data
+  make_demo.py       # Generates synthetic smoke-test data
+
+scripts/
+  run_wp2_wp3.py                    # Preserved historical experiment runner
+  run_wp4_wp5_outer_validation.py   # Controlled outer-validation runner
 
 docs/
-  walkthrough.md   # Step-by-step guided walkthrough
-  demo-report.md   # Actual generated example report
-  validation.md    # Locally executed checks and their scope
+  demo-report.md     # Synthetic generated example report
+  explicit-mf.md     # Opt-in model configuration and limitations
+  experiments/       # Archived WP2/WP3 and WP4/WP5 reports with provenance
+  validation.md      # Chronological local-check and experiment record
+  walkthrough.md     # Installation, demo, and interpretation guide
 
 tests/
-  conftest.py      # Shared fixtures
-  test_pipeline.py # Split, model, evaluation, and legacy CLI tests
-  test_selection.py # Selection, freeze/refit, ties, edge cases, and leakage guards
-  test_cli_selection.py # Three-way CLI ordering and report separation
-  test_genre_validation.py  # Genre flag validation tests
-  test_reporting.py         # Markdown reporting tests
+  conftest.py        # Shared synthetic fixtures
+  test_*.py          # Synthetic regression and leakage-protection suite
 
-main.py            # Thin backwards-compatible CLI launcher
+main.py              # Backwards-compatible CLI launcher
 .github/workflows/ci.yml
-pyproject.toml
-requirements-dev.lock
+pyproject.toml        # Runtime dependency ranges and package metadata
+requirements-dev.lock # Pinned test/lint environment used by CI
+CONTRIBUTING.md
+LICENSE
 ```
 
 ---
@@ -330,7 +341,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidance and [docs/valid
 
 - [📖 Guided Walkthrough](docs/walkthrough.md) — how to interpret and share results responsibly
 - [📊 Demo Report](docs/demo-report.md) — actual generated example with reproducibility info
-- [✅ Validation Notes](docs/validation.md) — what tests cover and their scope
+- [✅ Validation Notes](docs/validation.md) — chronological local checks and their scope
+- [📚 Historical Experiment Records](docs/experiments/) — archived WP2/WP3 and WP4/WP5 reports; read each report's provenance and protocol before comparing results
 
 ---
 

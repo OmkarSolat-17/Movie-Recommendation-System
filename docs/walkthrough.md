@@ -21,8 +21,9 @@ python -m pip install -r requirements-dev.lock
 python -m pip install --no-deps -e .
 ```
 
-Python 3.11 or 3.12 is recommended. Installation downloads dependencies; the
-synthetic experiment itself needs no internet access, API key, GPU or dataset download.
+Package metadata requires Python 3.11 or newer; the CI matrix currently tests 3.11
+and 3.12, not every newer release. Installation downloads dependencies; the synthetic
+experiment itself needs no internet access, API key, GPU or dataset download.
 
 ## 2. Run the synthetic example
 
@@ -79,6 +80,9 @@ movie-recommender --data-dir data/ml-100k --select-on-validation \
   --output artifacts/selection.json --markdown artifacts/selection.md
 ```
 
+Add `--include-explicit-mf` to include the frozen seventh candidate; the six legacy
+models remain the default candidate set.
+
 The run fits all candidates on train, selects by unrounded validation NDCG@10 at
 relevance threshold 4, freezes the winner/configuration and refits that winner on
 train + validation before one final test evaluation. The report has separate
@@ -113,7 +117,8 @@ self-promotion rules and do not repeatedly post or ask for reciprocal stars.
 
 > I built a small, CPU-only movie-recommendation experiment suite to learn how to
 > evaluate recommendations without feeding held-out ratings into the model.
-> It compares six models and reports rating error plus full-catalog ranking metrics.
+> It compares six default models and offers a frozen Explicit MF model as an opt-in;
+> reports include rating error and full-catalog ranking metrics where applicable.
 > There's an offline synthetic demo, a readable example report, and regression tests
 > for non-contiguous IDs and train/test separation. The toy results are not a claim
 > of real-world accuracy; I would especially welcome feedback on the evaluation

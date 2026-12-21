@@ -11,7 +11,13 @@
 5. Explain protocol or metric denominator changes in documentation. Use a separate
    validation split for future hyperparameter searches.
 
-Dependency updates should regenerate requirements-dev.lock from a clean virtual
-environment with `pip freeze --exclude-editable`, then pass the CI Python matrix.
-No repository license was supplied by the original project; this change does not
-invent one. Dataset terms are independent of code permissions.
+Runtime dependency ranges are declared in `pyproject.toml`; `requirements-dev.lock`
+pins the test/lint environment used by CI. This repository does not maintain a
+separate `requirements.txt`. For dependency changes, update the declared ranges and
+lock deliberately, check that the pins satisfy project constraints, and run the CI
+Python matrix. Do not replace the lock with an unreviewed `pip freeze` from a
+mismatched interpreter or platform.
+
+The current repository license is MIT; the older note claiming otherwise was stale.
+See [LICENSE](LICENSE). MovieLens and other dataset terms are separate from the
+software license.
