@@ -88,14 +88,18 @@
 
 ## 🚀 Quick Start
 
-`pyproject.toml` declares Python **3.11 or newer**; the CI matrix currently tests 3.11 and 3.12, not every newer release. Runtime dependency ranges live in `pyproject.toml`; `requirements-dev.lock` pins the test/lint environment used by CI. No separate `requirements.txt` is maintained. From the repository root:
+`pyproject.toml` declares Python **3.11 or newer**; the CI matrix currently tests 3.11 and 3.12, not every newer release. Runtime dependency ranges live in `pyproject.toml`; `requirements-dev.lock` pins the test/lint environment used by CI. The PEP 517 build backend is pinned separately to `setuptools==84.2.1` in `pyproject.toml` and repeated in the lock file. No separate `requirements.txt` is maintained. From the repository root:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
 python -m pip install -r requirements-dev.lock
 python -m pip install --no-deps -e .
-pytest -q                          # Run tests
+python -m pip check
+ruff check .
+ruff format --check .
+pytest -q
+movie-recommender --help
 ```
 
 ### Run the Demo (No Data Download Needed)
@@ -184,6 +188,11 @@ candidate policy:
 | `explicit_mf` | **Explicit MF** | Opt-in | Observed-only bias + latent-factor model; frozen one-epoch config | ✅ |
 
 **Key design decisions:**
+- `Recommender.fit` accepts nonempty DataFrames. Ratings need `user_id`, `movie_id`, and
+  `rating`; the catalog needs `movie_id`, plus nonmissing string `genres` for
+  content/hybrid. IDs must be finite integers (including zero and negatives), and
+  ratings finite values in `[1, 5]`; timestamps and titles are not consumed by the
+  model API.
 - IDs are dictionary-mapped independently for users and movies — never inferred with `id - 1`
 - Non-contiguous IDs and shuffled catalog order are supported
 - Legacy-model unknown users fall back to training item means and unknown items to the global mean; Explicit MF uses its learned bias-only cold-start fallback (see [the model note](docs/explicit-mf.md))

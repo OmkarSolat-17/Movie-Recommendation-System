@@ -13,6 +13,7 @@ pytz==2026.5
 ruff==0.17.2
 scikit-learn==1.9.1
 scipy==1.17.1
+setuptools==84.2.1
 six==1.17.0
 threadpoolctl==3.7.0
 tzdata==2026.5

@@ -213,3 +213,58 @@ inspected only: hosted CI, its Python 3.11/3.12 jobs, dependency installation, a
 standalone console-script help command were not run for Batch 8. No MovieLens runner
 preflight, tuning, outer-validation experiment, real-data benchmark, or test-rating
 evaluation was performed.
+
+## Batch 9 — API reliability & build reproducibility (2026-12-18)
+
+This verification covers public `Recommender` API validation and package-build
+reproducibility. The API regression tests use small synthetic DataFrames; no
+MovieLens data or official test ratings were accessed, and no historical experiment
+was rerun. The four archived experiment reports remain unchanged (their baseline
+hashes are listed in the Batch 8 section above).
+
+### Changes
+
+- `Recommender.fit` now reports invalid DataFrame types and missing required columns,
+  rejects empty inputs, duplicate columns/interactions/catalog IDs, non-finite or
+  non-integer IDs, ratings outside finite `[1, 5]`, and training movie IDs missing
+  from the catalog. Content/hybrid additionally require nonmissing string genres.
+  The model API deliberately does not require unused timestamps or titles; zero and
+  negative integer IDs remain valid.
+- Public score, predict, and recommendation calls validate query IDs and fitted state.
+  Pre-fit calls fail with `RuntimeError`; incomplete state, inconsistent indexes, and
+  missing seen-item state fail clearly. Validation runs before replacing an existing
+  fit, while a failure during fitting cannot leave a usable partial model.
+- The six default formulas, opt-in Explicit MF integration, cold-start semantics,
+  scoring/prediction behavior, recommendation ordering, and tie-breaking are covered
+  by the regression suite and were not changed.
+- The PEP 517 backend requirement is pinned to `setuptools==84.2.1` in
+  `pyproject.toml` and repeated in `requirements-dev.lock`. README installation/API
+  guidance was aligned with the 3.11+ metadata and the 3.11/3.12 CI matrix; CI now
+  runs `python -m pip check` after editable installation.
+
+### Checks executed
+
+| Command or verification | Observed result |
+| --- | --- |
+| Focused API, pipeline, and Explicit MF integration tests | `PYTHONPATH=src python -m pytest tests/test_models_api_validation.py tests/test_pipeline.py tests/test_explicit_mf_integration.py -q`: **137 passed in 1.64s** |
+| Full suite, run once after implementation changes | `PYTHONPATH=src python -m pytest -q`: **263 passed in 2.80s** |
+| `ruff check .` | All checks passed |
+| `ruff format --check .` | **38 files already formatted** |
+| `python -m pip check` | No broken requirements found in the pre-existing local environment |
+| Local wheel build | `python -m pip wheel --no-deps --no-build-isolation --wheel-dir /tmp/mrs-b9-wheel .` built `movie_recommendation_system-0.2.0-py3-none-any.whl`; its metadata says `Requires-Python: >=3.11`. This used the already-installed setuptools 84.2.1 and installed no packages. The temporary wheel/build metadata were not retained in the repository. |
+| CLI entry-point help | `PYTHONPATH=src python -m movie_recommender.cli --help`: passed |
+| Build-pin / Python declaration / CI / README coherence | Static check passed: build backend pin matches the lock; metadata declares `>=3.11`; hosted matrix is 3.11/3.12 |
+| `git diff --check` | Passed |
+| Historical report integrity | All four SHA-256 values match the baseline list above |
+
+### Environment and limitations
+
+The pre-existing local workspace environment is Python 3.13.18 with setuptools 84.2.1;
+its installed runtime/test packages do not match `requirements-dev.lock`. `pip check`
+therefore describes only that local environment. The wheel build validates packaging
+metadata with the pinned local backend; it is not a Python-version compatibility
+claim. The editable-install command and installed `movie-recommender` console-script
+wrapper were not exercised locally; no package installations were performed. No
+Python 3.11/3.12 environment or hosted GitHub Actions job was run. The project metadata
+remains `requires-python = ">=3.11"`; only the checked-in CI matrix currently tests
+3.11 and 3.12, and no 3.13 compatibility claim is made.
