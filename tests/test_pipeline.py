@@ -1,8 +1,10 @@
 import json
+import weakref
 
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.decomposition import TruncatedSVD
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.preprocessing import normalize as sklearn_normalize
 
@@ -26,6 +28,21 @@ def _legacy_content_scores(train, movies, model):
     ).fit_transform(genres.replace("", "unknown"))
     profiles = sklearn_normalize(matrix @ vectors)
     return np.asarray(profiles @ vectors.T.toarray())
+
+
+def _legacy_svd_reconstruction(train, model):
+    """Reproduce the original full-matrix SVD reconstruction and cold-item fill."""
+    matrix = np.zeros((len(model.user_ids), len(model.movie_ids)))
+    for row in train.itertuples():
+        matrix[model.user_index[row.user_id], model.item_index[row.movie_id]] = row.rating
+    if min(matrix.shape) < 2:
+        reconstructed = np.broadcast_to(model.item_means, matrix.shape).copy()
+    else:
+        rank = min(model.factors, min(matrix.shape) - 1)
+        svd = TruncatedSVD(n_components=rank, random_state=model.seed)
+        reconstructed = svd.inverse_transform(svd.fit_transform(matrix))
+    reconstructed[:, model.counts == 0] = model.mean
+    return reconstructed
 
 
 @pytest.mark.parametrize("strategy", ["temporal", "random"])
@@ -133,6 +150,57 @@ def test_in_place_content_profiles_match_legacy_scores_and_order(monkeypatch, fr
                 expected_scores = alpha * np.clip(model.cf[row], 1, 5) + (1 - alpha) * (
                     content_scores
                 )
+        np.testing.assert_array_equal(model.scores(user_id), expected_scores)
+
+        candidate_indices = [
+            index
+            for index, movie_id in enumerate(model.movie_ids)
+            if movie_id not in model.seen.get(user_id, set())
+        ]
+        candidate_indices.sort(key=lambda index: (-expected_scores[index], model.movie_ids[index]))
+        expected_recommendations = [int(model.movie_ids[index]) for index in candidate_indices[:10]]
+        assert model.recommend(user_id, 10) == expected_recommendations
+
+
+@pytest.mark.parametrize("kind", ["svd", "hybrid"])
+def test_svd_releases_input_before_reconstruction_and_matches_legacy(monkeypatch, frames, kind):
+    ratings, movies = frames
+    model = Recommender(kind, factors=2, seed=7, alpha=0.35)
+    rating_matrix_refs = []
+    original_fit_transform = models_module.TruncatedSVD.fit_transform
+    original_inverse_transform = models_module.TruncatedSVD.inverse_transform
+
+    def track_fit_transform(svd, matrix):
+        rating_matrix_refs.append(weakref.ref(matrix))
+        return original_fit_transform(svd, matrix)
+
+    def check_matrix_released(svd, transformed):
+        assert rating_matrix_refs[-1]() is None
+        return original_inverse_transform(svd, transformed)
+
+    with monkeypatch.context() as patcher:
+        patcher.setattr(models_module.TruncatedSVD, "fit_transform", track_fit_transform)
+        patcher.setattr(models_module.TruncatedSVD, "inverse_transform", check_matrix_released)
+        model.fit(ratings, movies)
+
+    legacy_cf = _legacy_svd_reconstruction(ratings, model)
+    np.testing.assert_array_equal(model.cf, legacy_cf)
+    assert np.all(model.cf[:, model.counts == 0] == model.mean)
+    if kind == "hybrid":
+        legacy_content = _legacy_content_scores(ratings, movies, model)
+        np.testing.assert_array_equal(model.content, legacy_content)
+
+    for user_id in [*model.user_ids.tolist(), 999]:
+        if user_id not in model.user_index:
+            expected_scores = model.item_means
+        else:
+            row = model.user_index[user_id]
+            clipped_cf = np.clip(legacy_cf[row], 1, 5)
+            if kind == "svd":
+                expected_scores = clipped_cf
+            else:
+                content_scores = 1.0 + 4.0 * legacy_content[row]
+                expected_scores = model.alpha * clipped_cf + (1 - model.alpha) * content_scores
         np.testing.assert_array_equal(model.scores(user_id), expected_scores)
 
         candidate_indices = [

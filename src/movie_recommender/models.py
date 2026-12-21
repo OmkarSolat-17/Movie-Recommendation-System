@@ -73,15 +73,6 @@ class Recommender:
             matrix = np.zeros((len(self.user_ids), len(self.movie_ids)))
             for row in train.itertuples():
                 matrix[self.user_index[row.user_id], self.item_index[row.movie_id]] = row.rating
-        if self.kind in {"svd", "hybrid"}:
-            if min(matrix.shape) < 2:
-                self.cf = np.broadcast_to(self.item_means, matrix.shape).copy()
-            else:
-                rank = min(self.factors, min(matrix.shape) - 1)
-                svd = TruncatedSVD(n_components=rank, random_state=self.seed)
-                self.cf = svd.inverse_transform(svd.fit_transform(matrix))
-            # No evidence for a cold item: use training global mean, not arbitrary factors.
-            self.cf[:, self.counts == 0] = self.mean
         if self.kind in {"content", "hybrid"}:
             genres = movies.set_index("movie_id").loc[self.movie_ids, "genres"]
             # Explicit empty token supports catalogs with no genre annotations.
@@ -89,6 +80,23 @@ class Recommender:
                 tokenizer=str.split, token_pattern=None, lowercase=False
             ).fit_transform(genres.replace("", "unknown"))
             profiles = normalize(matrix @ vectors, copy=False)
+            if self.kind == "content":
+                del matrix
+
+        if self.kind in {"svd", "hybrid"}:
+            if min(matrix.shape) < 2:
+                self.cf = np.broadcast_to(self.item_means, matrix.shape).copy()
+                del matrix
+            else:
+                rank = min(self.factors, min(matrix.shape) - 1)
+                svd = TruncatedSVD(n_components=rank, random_state=self.seed)
+                transformed = svd.fit_transform(matrix)
+                del matrix
+                self.cf = svd.inverse_transform(transformed)
+                del transformed, svd
+            # No evidence for a cold item: use training global mean, not arbitrary factors.
+            self.cf[:, self.counts == 0] = self.mean
+        if self.kind in {"content", "hybrid"}:
             self.content = np.asarray(profiles @ vectors.T.toarray())
         return self
 
