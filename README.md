@@ -1,94 +1,354 @@
 <h1 align="center">🎬 Movie Recommendation System</h1>
 
 <p align="center">
-  <img src="https://github.com/OmkarSolat-17/Movie-Recommendation-System/actions/workflows/ci.yml/badge.svg" alt="CI">
-  <img src="https://img.shields.io/badge/Python-3.11+-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
-  <img src="https://img.shields.io/badge/Models-7%20%281%20opt--in%29-blueviolet?style=flat-square" alt="Models (six defaults plus optional Explicit MF)">
-  <img src="https://img.shields.io/badge/License-MIT-yellow?style=flat-square" alt="License">
-  <img src="https://img.shields.io/badge/Metrics-RMSE%20%7C%20NDCG%40K%20%7C%20P%40K-orange?style=flat-square" alt="Metrics">
+  <b>An evaluation-first study of seven recommenders on MovieLens 100K.</b><br>
+  Leakage-aware temporal splits · tuned matrix factorization · frozen, single-shot test scoring
 </p>
 
 <p align="center">
-  <b>Seven model types: six default recommenders plus optional Explicit MF.</b><br>
-  SVD · Content (TF-IDF) · Hybrid · Popularity · Item Mean · Global Mean · Explicit MF (opt-in)<br>
-  <sub>Seeded, CPU-only workflows. No dataset download needed for the synthetic demo.</sub>
+  <a href="https://github.com/OmkarSolat-17/Movie-Recommendation-System/actions/workflows/ci.yml"><img src="https://github.com/OmkarSolat-17/Movie-Recommendation-System/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.11 and 3.12">
+  <img src="https://img.shields.io/badge/Models-7%20(1%20opt--in)-blueviolet?style=flat-square" alt="Seven models, one opt-in">
+  <img src="https://img.shields.io/badge/Dataset-MovieLens%20100K-orange?style=flat-square" alt="MovieLens 100K">
+  <img src="https://img.shields.io/badge/License-MIT-yellow?style=flat-square" alt="MIT License">
 </p>
 
 <p align="center">
-  <a href="#-quick-start"><img src="https://img.shields.io/badge/⚡_Quick_Start-0A66C2?style=for-the-badge" alt="Quick Start"></a>
-  <a href="#-results"><img src="https://img.shields.io/badge/📊_See_Results-2EA44F?style=for-the-badge" alt="Results"></a>
-  <a href="#-how-it-works"><img src="https://img.shields.io/badge/🔍_How_It_Works-FFA116?style=for-the-badge" alt="How It Works"></a>
+  <a href="#-key-finding"><img src="https://img.shields.io/badge/📊_Key_Finding-6366F1?style=for-the-badge" alt="Key finding"></a>
+  <a href="#-architecture"><img src="https://img.shields.io/badge/🏗️_Architecture-0EA5E9?style=for-the-badge" alt="Architecture"></a>
+  <a href="#-evaluation-protocol"><img src="https://img.shields.io/badge/🔬_Protocol-FFA116?style=for-the-badge" alt="Protocol"></a>
+  <a href="#-quick-start"><img src="https://img.shields.io/badge/⚡_Quick_Start-2EA44F?style=for-the-badge" alt="Quick start"></a>
+  <a href="#-limitations"><img src="https://img.shields.io/badge/⚠️_Limitations-D73A49?style=for-the-badge" alt="Limitations"></a>
 </p>
 
 ---
 
-## 📊 Results
+## Contents
 
-> ⚠️ These are **synthetic smoke-test results**, not a real benchmark or evidence of recommendation quality. The table covers the six default CLI models; the opt-in Explicit MF model is not included. Use MovieLens 100K only for a larger offline evaluation, and interpret its results within the recorded split and candidate protocol—not as production evidence. Separate historical MovieLens reports under [`docs/experiments/`](docs/experiments/) have their own provenance and protocols; they are not comparable to this toy table by default.
-
-| Model | RMSE | MAE | Precision@3 | Recall@3 | NDCG@3 |
-|:------|----:|----:|------------:|---------:|-------:|
-| Global Mean | 1.463 | 1.262 | 0.333 | 0.750 | 0.545 |
-| Item Mean | 2.101 | 1.896 | 0.000 | 0.000 | 0.000 |
-| Popularity | — | — | 0.083 | 0.250 | 0.125 |
-| SVD | 2.264 | 1.750 | 0.333 | 0.750 | 0.545 |
-| Content | 2.025 | 1.719 | 0.417 | 1.000 | 0.815 |
-| **Hybrid** | **1.771** | **1.352** | **0.417** | **1.000** | **0.815** |
-
-<sub>Missing values (—) are not zero. Popularity counts have no rating error. Full report: [docs/demo-report.md](docs/demo-report.md)</sub>
-
----
-
-## 🔍 How It Works
-
-```
-┌──────────────────────────────────────────────────────────────────┐
-│                   Movie Recommendation Pipeline                   │
-├──────────────────────────────────────────────────────────────────┤
-│                                                                  │
-│  ┌───────────┐    ┌──────────────┐    ┌───────────────────┐     │
-│  │ MovieLens │───▶│  data.py     │───▶│  Temporal Split   │     │
-│  │   100K    │    │  Validation   │    │  Train / Test     │     │
-│  └───────────┘    └──────────────┘    └────────┬──────────┘     │
-│                                                │                 │
-│               ┌────────────────────────────────┼───────┐        │
-│               ▼                                ▼       ▼        │
-│  ┌──────────────┐  ┌───────────┐  ┌──────┐  ┌────────┐         │
-│  │  Global Mean │  │ Item Mean │  │ SVD  │  │Content │         │
-│  └──────┬───────┘  └─────┬─────┘  └──┬───┘  └───┬────┘         │
-│         │                │           │           │              │
-│         └────────────────┴─────┬─────┴───────────┘              │
-│                                ▼                                 │
-│                     ┌───────────────────┐                       │
-│                     │   Hybrid Model    │                       │
-│                     │ α·SVD + (1-α)·CT │                       │
-│                     └────────┬──────────┘                       │
-│                              ▼                                   │
-│                ┌───────────────────────────┐                    │
-│                │     evaluation.py         │                    │
-│                │  RMSE · MAE · P@K · NDCG  │                    │
-│                └─────────────┬─────────────┘                    │
-│                              ▼                                   │
-│                ┌───────────────────────────┐                    │
-│                │      reporting.py         │                    │
-│                │    JSON + Markdown        │                    │
-│                └───────────────────────────┘                    │
-└──────────────────────────────────────────────────────────────────┘
-```
-
-**The Pipeline in 5 Steps:**
-
-1. 📥 **Load & Validate** — Parse MovieLens `u.data` and `u.item`, reject malformed entries, validate genre flags
-2. ✂️ **Split** — The default is a two-way temporal or seeded-random split. Opt-in selection uses chronological train/validation/test partitions.
-3. 🧠 **Fit** — The default fits all six legacy models on train; `--include-explicit-mf` adds the fixed seventh model. Selection mode compares six or seven candidates on train/validation, freezes the winner, then refits only it on train + validation.
-4. 📊 **Evaluate** — The default compares six or, with the opt-in, seven models on its holdout. Selection mode evaluates the chosen candidate set on validation and the frozen winner only on test.
-5. 📝 **Report** — Export JSON (full precision) + Markdown; selection reports keep validation comparisons and the single final test result separate.
+- [Key finding](#-key-finding)
+- [Architecture](#-architecture)
+- [Data model](#-data-model)
+- [Pipeline](#-pipeline)
+- [Evaluation protocol](#-evaluation-protocol)
+- [Validation-based selection](#-validation-based-selection)
+- [Models](#-models)
+- [Experiments and tuning](#-experiments-and-tuning)
+- [Quick start](#-quick-start)
+- [CLI reference](#-cli-reference)
+- [Testing and quality](#-testing-and-quality)
+- [Reproducibility](#-reproducibility)
+- [Limitations](#-limitations)
+- [Repository layout](#-repository-layout)
+- [Documentation](#-documentation)
+- [Contributing and license](#-contributing-and-license)
 
 ---
 
-## 🚀 Quick Start
+## 📊 Key Finding
 
-`pyproject.toml` declares Python **3.11 or newer**; the CI matrix currently tests 3.11 and 3.12, not every newer release. Runtime dependency ranges live in `pyproject.toml`; `requirements-dev.lock` pins the test/lint environment used by CI. The PEP 517 build backend is pinned separately to `setuptools==84.2.1` in `pyproject.toml` and repeated in the lock file. No separate `requirements.txt` is maintained. From the repository root:
+On MovieLens 100K, **a popularity baseline beats every personalized model** I built under this protocol. Explicit matrix factorization comes closest; SVD and the Hybrid model perform poorly.
+
+The evaluation is designed so that a result like this can't be inflated by leakage, test-set peeking, or selection after the fact.
+
+**Validation (905 users, NDCG@10, relevance = rating ≥ 4)**
+
+| Model | NDCG@10 | Precision@10 | Recall@10 | RMSE |
+|:------|--------:|-------------:|----------:|-----:|
+| **Popularity** | **0.0730** | **0.0536** | 0.0732 | n/a |
+| Explicit MF (opt-in) | 0.0708 | 0.0523 | 0.0589 | 1.101 |
+| Global Mean | 0.0285 | 0.0220 | 0.0259 | 1.160 |
+| Content (TF-IDF) | 0.0203 | 0.0148 | 0.0182 | 1.477 |
+| SVD | 0.0094 | 0.0048 | 0.0031 | 2.485 |
+| Hybrid | 0.0061 | 0.0031 | 0.0023 | 2.077 |
+| Item Mean | 0.0003 | 0.0002 | 0.0004 | 1.056 |
+
+```mermaid
+xychart-beta
+    title "Validation NDCG@10 (905 users)"
+    x-axis ["Popularity", "Explicit MF", "Global Mean", "Content", "SVD", "Hybrid", "Item Mean"]
+    y-axis "NDCG@10" 0 --> 0.08
+    bar [0.0730, 0.0708, 0.0285, 0.0203, 0.0094, 0.0061, 0.0003]
+```
+
+**Held-out test (single evaluation).** Popularity was selected on validation, refit on train + validation, and scored once on test (895 users):
+
+- NDCG@10 **0.0836** · Precision@10 **0.0626** · Recall@10 **0.0784**
+
+Explicit MF was not scored on test. Its validation result is the only number for it.
+
+### What this means
+
+- A recommender has to beat a popularity baseline to be worth shipping. None of the personalized models did here.
+- The Explicit MF gap to popularity is small (0.0708 vs 0.0730 NDCG@10). A longer training schedule might close it; I haven't tested that.
+- The Hybrid model's RMSE is worse than a global-mean predictor. Its rating predictions are unreliable on this data, even where its ranking is not useless.
+
+<sub>Popularity has no rating-error metrics, so RMSE is unavailable rather than zero. Full records: [`wp4-wp5-outer-validation.md`](docs/experiments/wp4-wp5-outer-validation.md) and [`wp2-wp3-movielens100k.md`](docs/experiments/wp2-wp3-movielens100k.md).</sub>
+
+---
+
+## 🏗️ Architecture
+
+The package is split into layers. Data and models are independent of evaluation, and reporting is the only layer that writes files.
+
+```mermaid
+flowchart TB
+    subgraph Inputs
+        A1[("u.data<br/>ratings")]
+        A2[("u.item<br/>catalog + genres")]
+        A3[("demo data<br/>examples/make_demo.py")]
+    end
+
+    subgraph Core["src/movie_recommender"]
+        B1["data.py<br/>load + validate"]
+        B2["models.py<br/>six default recommenders"]
+        B3["explicit_mf.py<br/>opt-in matrix factorization"]
+        B4["evaluation.py<br/>RMSE · MAE · P@K · R@K · NDCG@K"]
+        B5["selection.py<br/>validation-based selection"]
+        B6["tuning.py<br/>inner-fold grid search"]
+        B7["experiment_outputs.py<br/>provenance + hashes"]
+        B8["reporting.py<br/>JSON + Markdown"]
+        B9["cli.py<br/>movie-recommender command"]
+    end
+
+    subgraph Outputs
+        C1[("results.json")]
+        C2[("report.md")]
+        C3[("docs/experiments/*")]
+    end
+
+    A1 --> B1
+    A2 --> B1
+    A3 --> B1
+    B1 --> B9
+    B9 --> B2
+    B9 --> B3
+    B9 --> B5
+    B5 --> B6
+    B2 --> B4
+    B3 --> B4
+    B5 --> B4
+    B4 --> B7
+    B7 --> B8
+    B8 --> C1
+    B8 --> C2
+    B6 --> C3
+```
+
+| Module | Responsibility |
+|:-------|:---------------|
+| `data.py` | Parses `u.data` and `u.item`, rejects malformed rows, validates genre flags |
+| `models.py` | Global Mean, Item Mean, Popularity, SVD, Content, Hybrid |
+| `explicit_mf.py` | Observed-only bias + latent-factor model trained by SGD |
+| `evaluation.py` | Rating-error and ranking metrics with full-catalog candidates |
+| `selection.py` | Validation comparison, frozen winner, refit on train + validation, one test score |
+| `tuning.py` | Nested inner-fold grid search for Explicit MF |
+| `experiment_outputs.py` | Input hashes, fingerprints, runtime versions |
+| `reporting.py` | Writes JSON (full precision) and Markdown reports |
+| `cli.py` | The `movie-recommender` entry point |
+
+---
+
+## 🗂️ Data model
+
+MovieLens 100K ships as two tab-separated files. The project treats the catalog as static metadata and the ratings as the only source of user-item interactions.
+
+```mermaid
+erDiagram
+    USER ||--o{ RATING : "gives"
+    MOVIE ||--o{ RATING : "receives"
+    MOVIE ||--|{ MOVIE_GENRE : "has"
+    GENRE ||--o{ MOVIE_GENRE : "tags"
+
+    USER {
+        int user_id PK "dictionary-mapped, never id - 1"
+    }
+    MOVIE {
+        int movie_id PK
+        string title
+        date release_date
+    }
+    RATING {
+        int user_id FK
+        int movie_id FK
+        int rating "1 to 5"
+        int timestamp "unix seconds"
+    }
+    GENRE {
+        string name PK "19 flags in u.item"
+    }
+    MOVIE_GENRE {
+        int movie_id FK
+        string genre FK
+    }
+```
+
+Notes on the model:
+
+- `RATING` is the only table used for fitting and splitting. Its `timestamp` drives the temporal split.
+- `MOVIE` and `MOVIE_GENRE` come from `u.item` and are treated as static catalog metadata (see [Limitations](#-limitations)).
+- IDs are mapped through dictionaries for users and movies independently. Non-contiguous and shuffled IDs are supported.
+
+---
+
+## ⚙️ Pipeline
+
+```mermaid
+flowchart LR
+    L["1 · Load & validate"] --> S["2 · Split<br/>per-user temporal"]
+    S --> F["3 · Fit<br/>on train"]
+    F --> E["4 · Evaluate<br/>on holdout"]
+    E --> R["5 · Report<br/>JSON + Markdown"]
+
+    style L fill:#6366F1,color:#fff
+    style S fill:#8B5CF6,color:#fff
+    style F fill:#A371F7,color:#fff
+    style E fill:#F59E0B,color:#fff
+    style R fill:#22C55E,color:#fff
+```
+
+1. **Load and validate.** Parse `u.data` and `u.item`, reject malformed entries, check genre flags.
+2. **Split.** The default is a two-way per-user temporal or seeded-random holdout. Selection mode uses chronological train / validation / test partitions.
+3. **Fit.** The default fits the six legacy models on train. `--include-explicit-mf` adds the seventh model. Selection mode fits all candidates on train, then refits only the winner on train + validation.
+4. **Evaluate.** Metrics are computed with full-catalog candidates, excluding items seen in the fitting partition.
+5. **Report.** Results are written as JSON (full precision) and Markdown. Selection reports keep validation comparisons separate from the single final test result.
+
+---
+
+## 🔬 Evaluation protocol
+
+The evaluation is the core of this project. Each step prevents a specific kind of overstatement.
+
+| Principle | What it prevents | How it is enforced |
+|:----------|:-----------------|:-------------------|
+| Per-user temporal split | Training on the future | Each user's history is sorted by timestamp, then movie ID |
+| Full-catalog candidates | Inflated ranking metrics from sampled negatives | Every catalog item not seen in training is a candidate |
+| Tuning on validation only | Tuning on the test set | Grid search uses nested inner folds of the outer training data |
+| Frozen selection | Choosing a winner after seeing test | Winner is chosen on validation, configuration recorded in the report |
+| Single test evaluation | Shopping across candidates on test | Only the frozen winner is scored on test |
+| Provenance | Irreproducible numbers | Input hashes, fingerprints, and versions written to JSON |
+
+### Split geometry
+
+Each user's ratings are sorted by timestamp, then movie ID. The 70 / 15 / 15 targets are applied per user, so every user has some training history and some held-out future interactions.
+
+```mermaid
+flowchart LR
+    subgraph U["One user's history, oldest → newest"]
+        direction LR
+        T["Train<br/>~70%"] --> V["Validation<br/>~15%"] --> X["Test<br/>~15%"]
+    end
+    T -.fit.-> M1["Models fit here"]
+    V -.select.-> M2["Winner chosen here"]
+    X -.score once.-> M3["Frozen winner only"]
+```
+
+Short histories are rounded per user. The realized aggregate shares are recorded in the report.
+
+---
+
+## 🧭 Validation-based selection
+
+Selection is opt-in with `--select-on-validation`. It follows a strict order, so test data never influences a choice.
+
+```mermaid
+flowchart TD
+    A([Load + split]) --> B["Fit six default candidates on train<br/>(+ Explicit MF with --include-explicit-mf)"]
+    B --> C["Evaluate every candidate on validation<br/>binary macro NDCG@10, threshold 4"]
+    C --> D{"Any validation user<br/>with a relevant item?"}
+    D -- no --> X1([Fail clearly. No fallback.])
+    D -- yes --> E["Select highest unrounded NDCG@10<br/>ties → smallest model id"]
+    E --> F["Freeze model, config, metric,<br/>threshold, tie rule, candidate policy"]
+    F --> G["Refit frozen config on train + validation"]
+    G --> H["Score once on test"]
+    H --> I([Write JSON + Markdown report])
+
+    style H fill:#D73A49,color:#fff
+    style X1 fill:#6e7781,color:#fff
+```
+
+Two rules make this safe:
+
+- No competing candidate is ever evaluated on test. The test number belongs to one model only.
+- `--k`, model parameters, threshold, and split strategy are fixed in this mode. Overrides that would change the protocol are rejected.
+
+---
+
+## 🧠 Models
+
+| Kind | Model | Default CLI | Approach |
+|:-----|:------|:-----------:|:---------|
+| `global_mean` | Global Mean | ✅ | Mean training rating for every prediction |
+| `item_mean` | Item Mean | ✅ | Mean rating per movie, global fallback |
+| `popularity` | Popularity | ✅ | Training interaction count per movie (counts, not ratings) |
+| `svd` | SVD | ✅ | Truncated SVD of the zero-filled training matrix, clipped to [1, 5] |
+| `content` | Content | ✅ | Rating-weighted user genre profile × movie TF-IDF genre vector |
+| `hybrid` | Hybrid | ✅ | `α · SVD + (1 − α) · Content` (default α = 0.7) |
+| `explicit_mf` | Explicit MF | opt-in | Observed-only bias + latent-factor model, SGD, frozen one-epoch config |
+
+### How the Hybrid model combines scores
+
+```mermaid
+flowchart LR
+    U["user_id, movie_id"] --> S["SVD score"]
+    U --> C["Content score<br/>genre profile · TF-IDF"]
+    S --> W["α · SVD"]
+    C --> V["(1 − α) · Content<br/>α = 0.7"]
+    W --> SUM(("+"))
+    V --> SUM
+    SUM --> O["Hybrid score<br/>ranked, seen items removed"]
+```
+
+### Explicit MF training loop
+
+```mermaid
+flowchart TD
+    I["Initialize biases = 0<br/>factors ~ N(0, 0.01)"] --> P["For each observed rating<br/>in shuffled order (seed 42)"]
+    P --> Q["Predict: μ + b_u + b_i + p_u · q_i"]
+    Q --> R["Error = rating − prediction"]
+    R --> U2["SGD update with L2 penalties<br/>λ_bias = 0.01 · λ_factor = 0.1"]
+    U2 --> M{"Epochs done?<br/>(frozen: 1)"}
+    M -- no --> P
+    M -- yes --> O2([Frozen model])
+```
+
+Explicit MF only ever sees observed ratings. Its cold-start behavior (unknown users and movies) uses the learned biases, documented in [`docs/explicit-mf.md`](docs/explicit-mf.md).
+
+Design details shared by all models:
+
+- Movies seen in training are always excluded from recommendations.
+- Score ties break by ascending movie ID.
+- Legacy models fall back to item means (unknown user) and the global mean (unknown item).
+
+---
+
+## 🧪 Experiments and tuning
+
+Two documented experiments sit under [`docs/experiments/`]. They use different protocols and should not be compared directly.
+
+```mermaid
+flowchart LR
+    subgraph WP23["WP2 / WP3 · Tuning"]
+        T1["Inner folds at 60%, 70%, 80%<br/>of outer training"] --> T2["24 configs × 3 folds<br/>= 72 fits"]
+        T2 --> T3["Select by mean NDCG@10,<br/>then SD, RMSE, fewer factors"]
+        T3 --> T4["Refit on full outer training<br/>(1 epoch)"]
+    end
+
+    subgraph WP45["WP4 / WP5 · Outer validation"]
+        V1["Frozen Explicit MF config"] --> V2["Train on outer training"]
+        V2 --> V3["Compare all seven models<br/>on outer validation"]
+        V3 --> V4["No test scoring, no re-tuning"]
+    end
+
+    T4 --> V1
+```
+
+The grid for WP3 covered factors ∈ {10, 20, 40}, learning rate ∈ {0.002, 0.005}, bias regularization ∈ {0.01, 0.05}, and factor regularization ∈ {0.02, 0.1}. The selected configuration was 10 factors, learning rate 0.002, bias regularization 0.01, factor regularization 0.1, with a best epoch of 1 in most folds.
+
+---
+
+## ⚡ Quick start
+
+Requires Python 3.11 or newer. CI tests 3.11 and 3.12.
 
 ```bash
 python -m venv .venv
@@ -102,7 +362,9 @@ pytest -q
 movie-recommender --help
 ```
 
-### Run the Demo (No Data Download Needed)
+### Smoke test (no download)
+
+A tiny deterministic synthetic dataset checks that the pipeline runs end to end. It is **not** evidence of recommendation quality.
 
 ```bash
 python examples/make_demo.py --output data/demo
@@ -110,79 +372,99 @@ movie-recommender --data-dir data/demo --k 3 --user-id 101 \
   --markdown artifacts/demo.md
 ```
 
-This generates a tiny, deterministic **synthetic smoke test**. The CLI prints JSON
-and writes `artifacts/results.json`. Repeating a run with the same environment, code
-revision and working-tree state, data, and arguments produces the same report when
-Git metadata is available.
+### Reproduce on MovieLens 100K
 
-### Run with MovieLens 100K
-
-Download [MovieLens 100K](https://grouplens.org/datasets/movielens/100k/) and extract it. Point to the directory containing `u.data` and `u.item`:
+Download [MovieLens 100K](https://grouplens.org/datasets/movielens/100k/) and extract it so that `u.data` and `u.item` sit in `data/ml-100k/`.
 
 ```bash
+# Two-way comparison of the six default models
 movie-recommender --data-dir data/ml-100k --split temporal \
   --test-fraction 0.2 --seed 42 --factors 20 --alpha 0.7 \
-  --k 10 --relevance-threshold 4 --user-id 2 \
-  --output artifacts/movielens.json
+  --k 10 --relevance-threshold 4 --output artifacts/movielens.json
 
-# Legacy entry point:
-python main.py --data-dir data/ml-100k
-```
+# Validation-based selection, one final test evaluation
+movie-recommender --data-dir data/ml-100k --select-on-validation \
+  --validation-fraction 0.15 --test-fraction 0.15 \
+  --output artifacts/selection.json --markdown artifacts/selection.md
 
-### Include Explicit MF (opt-in)
-
-Existing runs continue to compare the same six default models. Add the frozen
-Explicit MF recommender to a comparison with:
-
-```bash
+# Add the opt-in Explicit MF model
 movie-recommender --data-dir data/ml-100k --include-explicit-mf \
   --output artifacts/seven-models.json --markdown artifacts/seven-models.md
 ```
 
-The same flag includes Explicit MF in validation-based model selection when paired
-with `--select-on-validation`. Its parameters stay frozen (10 factors, learning rate
-0.002, bias regularization 0.01, factor regularization 0.1, seed 42, initialization
-standard deviation 0.01, one epoch); the legacy `--factors` and `--alpha` flags do
-not retune it. See [the model note](docs/explicit-mf.md) for the objective, score and
-prediction behavior, cold starts, limitations, and controlled-run command.
+---
 
-### Opt in to validation-based model selection
+## 🖥️ CLI reference
 
-The original two-way CLI remains the default. To compare the six default model
-kinds on validation and reserve test for the selected model, run:
+| Flag | Default | Purpose |
+|:-----|:-------:|:--------|
+| `--data-dir` | required | Folder containing `u.data` and `u.item` |
+| `--split` | `temporal` | `temporal` or `random` for the two-way holdout |
+| `--test-fraction` | `0.2` | Two-way holdout share (per user) |
+| `--validation-fraction` | `0.15` | Selection mode only |
+| `--select-on-validation` | off | Enables validation-based selection |
+| `--include-explicit-mf` | off | Adds the seventh model |
+| `--factors` | `20` | Legacy SVD factors (does not retune Explicit MF) |
+| `--alpha` | `0.7` | Hybrid weight (does not retune Explicit MF) |
+| `--k` | `10` | Cutoff for ranking metrics |
+| `--relevance-threshold` | `4` | Ratings at or above this count as relevant |
+| `--user-id` | none | Print recommendations for one user |
+| `--seed` | `42` | Reproducibility seed |
+| `--output` | none | JSON output path (full precision) |
+| `--markdown` | none | Markdown report path |
 
-```bash
-movie-recommender --data-dir data/ml-100k --select-on-validation \
-  --validation-fraction 0.15 --test-fraction 0.15 \
-  --output artifacts/selection.json --markdown artifacts/selection.md
-```
-
-Add `--include-explicit-mf` to compare all seven kinds; Explicit MF stays on its
-frozen configuration and is not retuned by the legacy `--factors` or `--alpha` flags.
-
-This mode fixes selection to raw NDCG@10 with relevance threshold 4. It uses the
-existing defaults (`factors=20`, `seed=42`, `alpha=0.7`); model-configuration,
-metric, threshold, and split-strategy overrides that would change the protocol are
-rejected. The split fractions are per-user targets, so actual aggregate proportions
-can differ; the JSON/Markdown report records the realized counts and proportions.
+Selection mode fixes `--k`, the threshold, and the model parameters to the approved protocol. Run `movie-recommender --help` for the authoritative list.
 
 ---
 
-## 🧠 Models
+## 🧪 Testing and quality
 
-Seven model kinds are implemented. The CLI's default two-way run evaluates the six
-legacy kinds; `--include-explicit-mf` opts into the seventh. Validation selection uses
-the same six-or-seven candidate set, then evaluates only the frozen winner on test.
-The Python API constructor `Recommender()` defaults to `hybrid`; this is distinct
-from the CLI's six-model default. All comparison workflows use the same full-catalog
-candidate policy:
+- `pytest -q`: unit and integration tests for the loader, splits, selection, Explicit MF, reporting, and CLI provenance.
+- `ruff check .` and `ruff format --check .`: lint and formatting.
+- CI runs the same checks on Python 3.11 and 3.12 for every push and pull request.
 
-| Kind | Model | CLI availability | Approach | Rating Error? |
-|:-----|:------|:-----------------|:---------|:------------:|
-| `global_mean` | **Global Mean** | Default | Training global rating mean | ✅ |
-| `item_mean` | **Item Mean** | Default | Training mean per movie, global fallback | ✅ |
-| `popularity` | **Popularity** | Default | Training interaction count per movie | ❌ (counts ≠ ratings) |
-| `svd` | **SVD** | Default | Truncated SVD of zero-filled training matrix, clipped to [1, 5] | ✅ |
+```mermaid
+flowchart LR
+    P["push / PR"] --> M{{"Matrix"}}
+    M --> A["Python 3.11"]
+    M --> B["Python 3.12"]
+    A --> K["pip install lock file"] --> Q["ruff check + format"] --> T["pytest -q"] --> H["movie-recommender --help"]
+    B --> K2["pip install lock file"] --> Q2["ruff check + format"] --> T2["pytest -q"] --> H2["movie-recommender --help"]
+```
+
+---
+
+## 🔁 Reproducibility
+
+- Every JSON output records input file hashes (`u.data`, `u.item`), data fingerprints for the outer-training and validation partitions, and runtime versions.
+- Re-running with the same code revision, data, and arguments produces the same report when Git metadata is available.
+- The WP2/WP3 and WP4/WP5 scripts live in [`scripts/`](scripts/). Their exact commands, source hashes, and environment versions are in the sibling JSON records under [`docs/experiments/`](docs/experiments/).
+- [`docs/validation.md`](docs/validation.md) is a dated ledger of what was run, when, and in which environment. Entries are cumulative, and later entries do not imply earlier ones were rerun.
+
+---
+
+## ⚠️ Limitations
+
+- **Explicit MF trains for one epoch.** The tuning search picked a configuration whose best validation epoch was 1 in most folds, so the final model is effectively a single SGD pass. A longer or better-regularized schedule might close the gap to popularity. Not tested yet.
+- **Explicit MF has no test score.** Only the selected validation winner is scored on test. A test number for Explicit MF needs a new, pre-registered run.
+- **SVD and Hybrid are weak here.** SVD runs on a zero-filled matrix, which treats missing ratings as zero rather than unknown. That hurts both ranking and RMSE.
+- **Static catalog assumption.** Genre TF-IDF uses the full catalog metadata at fit time, including movies that first appear in the test period. This is a known transductive shortcut and is documented in the protocol.
+- **One dataset.** MovieLens 100K is small and old. Results may not transfer to larger, newer, or implicit-feedback data.
+- **Offline metrics only.** Nothing here measures user satisfaction, diversity, novelty, or fairness.
+
+---
+
+## 📁 Repository layout
+
+```
+Movie-Recommendation-System/
+├── src/movie_recommender/     models, data, splits, evaluation, selection, tuning, reporting, CLI
+├── tests/                     pytest suite
+├── scripts/                   WP2/WP3 tuning and WP4/WP5 outer-validation runners
+├── docs/
+│   ├── walkthrough.md         step-by-step guide
+│   ├── validation.md          dated validation ledger
+│   ├── explicit-mf.md         Explicit MF mofault | Truncated SVD of zero-filled training matrix, clipped to [1, 5] | ✅ |
 | `content` | **Content** | Default | Rating-weighted user genre profile × movie TF-IDF | ✅ |
 | `hybrid` | **Hybrid** | Default | `α × SVD + (1-α) × Content` (default α = 0.7) | ✅ |
 | `explicit_mf` | **Explicit MF** | Opt-in | Observed-only bias + latent-factor model; frozen one-epoch config | ✅ |
