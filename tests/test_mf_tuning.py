@@ -68,6 +68,25 @@ def _dense_reference_ndcg(evaluator, model):
     return float(np.mean(dcg / idcg))
 
 
+def _dense_reference_rmse(evaluator, model):
+    user_rows = evaluator._map_ids(evaluator.validation["user_id"].to_numpy(), model.user_index)
+    item_rows = evaluator._map_ids(evaluator.validation["movie_id"].to_numpy(), model.item_index)
+    raw_predictions = np.full(len(evaluator.validation), model.mean, dtype=np.float64)
+    known_users = user_rows >= 0
+    known_items = item_rows >= 0
+    raw_predictions[known_users] += model.user_bias[user_rows[known_users]]
+    raw_predictions[known_items] += model.item_bias[item_rows[known_items]]
+    known_pairs = known_users & known_items
+    if known_pairs.any():
+        raw_predictions[known_pairs] += np.einsum(
+            "ij,ij->i",
+            model.user_factors[user_rows[known_pairs]],
+            model.item_factors[item_rows[known_pairs]],
+        )
+    predictions = np.clip(raw_predictions, 1.0, 5.0)
+    return float(np.sqrt(np.mean((predictions - evaluator._validation_ratings) ** 2)))
+
+
 def _assert_no_dense_cohort_masks(cohort):
     dense_shape = (len(cohort.user_ids), len(cohort.catalog_movie_ids))
     assert all(
@@ -186,6 +205,7 @@ def test_evaluation_uses_compact_cohort_and_matches_dense_reference(monkeypatch)
     )
     evaluator = FullCatalogEvaluator(fold, [10, 20, 30, 40, 50, 60], k=10)
     model = ExplicitMF(ExplicitMFConfig(n_factors=2, epochs=1, seed=42)).fit(fold.train, epochs=1)
+    expected_rmse = _dense_reference_rmse(evaluator, model)
     expected_ndcg = _dense_reference_ndcg(evaluator, model)
     cohort = evaluator.cohort
     _assert_no_dense_cohort_masks(cohort)
@@ -193,12 +213,36 @@ def test_evaluation_uses_compact_cohort_and_matches_dense_reference(monkeypatch)
     def reject_compatibility_mask(self):
         pytest.fail("normal evaluation must not materialize compatibility masks")
 
+    finite_outputs = []
+    finite_masks = []
+    in_place_negations = []
+    original_isfinite = np.isfinite
+    original_negative = np.negative
+
+    def record_isfinite(values, *args, **kwargs):
+        if kwargs.get("out") is not None:
+            finite_outputs.append(kwargs["out"])
+            finite_masks.append(kwargs["where"])
+        return original_isfinite(values, *args, **kwargs)
+
+    def record_negative(values, *args, **kwargs):
+        if kwargs.get("out") is values:
+            in_place_negations.append(values)
+        return original_negative(values, *args, **kwargs)
+
     monkeypatch.setattr(type(cohort), "candidate_mask", property(reject_compatibility_mask))
     monkeypatch.setattr(type(cohort), "relevant_mask", property(reject_compatibility_mask))
+    monkeypatch.setattr(np, "isfinite", record_isfinite)
+    monkeypatch.setattr(np, "negative", record_negative)
     rmse, ndcg = evaluator.evaluate(model)
 
-    assert math.isfinite(rmse)
+    assert rmse == expected_rmse
     assert ndcg == expected_ndcg
+    assert len(finite_outputs) == len(cohort.user_ids)
+    assert all(output is finite_outputs[0] for output in finite_outputs)
+    assert all(mask is finite_masks[0] for mask in finite_masks)
+    assert len(in_place_negations) == 1
+    assert in_place_negations[0].shape == (len(cohort.user_ids), len(cohort.catalog_movie_ids))
     _assert_no_dense_cohort_masks(cohort)
 
 
@@ -238,6 +282,52 @@ def test_validation_evaluation_uses_clipped_rmse_and_movie_id_tie_breaking():
 
     assert rmse == pytest.approx(1.5)
     assert ndcg == pytest.approx(1.0 / math.log2(3.0))
+
+
+def test_stable_full_catalog_ties_keep_lowest_unseen_movie_id_first():
+    fold = _fold(
+        train_rows=[
+            (1, 10, 4.0, 1),
+            (2, 20, 4.0, 1),
+            (2, 30, 4.0, 2),
+            (2, 40, 4.0, 3),
+        ],
+        validation_rows=[(1, 20, 5.0, 4)],
+    )
+    evaluator = FullCatalogEvaluator(fold, [10, 20, 30, 40], k=1)
+    model = ExplicitMF(ExplicitMFConfig(n_factors=1, epochs=1, seed=42)).fit(fold.train, epochs=1)
+    model.user_bias[:] = 0.0
+    model.item_bias[:] = 0.0
+    model.user_factors[:] = 0.0
+    model.item_factors[:] = 0.0
+
+    _, ndcg = evaluator.evaluate(model)
+
+    assert ndcg == 1.0
+
+
+def test_non_finite_scores_for_seen_items_are_ignored_as_before():
+    fold = _fold(
+        train_rows=[
+            (1, 10, 4.0, 1),
+            (2, 20, 4.0, 1),
+            (2, 30, 4.0, 2),
+            (2, 40, 4.0, 3),
+        ],
+        validation_rows=[(1, 20, 5.0, 4)],
+    )
+    evaluator = FullCatalogEvaluator(fold, [10, 20, 30, 40], k=1)
+    model = ExplicitMF(ExplicitMFConfig(n_factors=1, epochs=1, seed=42)).fit(fold.train, epochs=1)
+    model.user_bias[:] = 0.0
+    model.item_bias[:] = 0.0
+    model.user_factors[:] = 0.0
+    model.item_factors[:] = 0.0
+    model.item_bias[model.item_index[10]] = np.inf
+
+    rmse, ndcg = evaluator.evaluate(model)
+
+    assert math.isfinite(rmse)
+    assert ndcg == 1.0
 
 
 def test_relevant_validation_item_must_be_in_the_recommendation_catalog():

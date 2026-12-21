@@ -265,42 +265,48 @@ class FullCatalogEvaluator:
             )
         if not np.isfinite(raw_predictions).all():
             raise FloatingPointError("ExplicitMF produced a non-finite validation prediction")
-        predictions = np.clip(raw_predictions, 1.0, 5.0)
-        rmse = float(np.sqrt(np.mean((predictions - self._validation_ratings) ** 2)))
+        # Reuse the prediction buffer through the same clip-residual-square sequence.
+        np.clip(raw_predictions, 1.0, 5.0, out=raw_predictions)
+        np.subtract(raw_predictions, self._validation_ratings, out=raw_predictions)
+        np.power(raw_predictions, 2, out=raw_predictions)
+        rmse = float(np.sqrt(np.mean(raw_predictions)))
 
         cohort_user_rows = self._map_ids(self.cohort.user_ids, model.user_index)
         catalog_item_rows = self._map_ids(self.cohort.catalog_movie_ids, model.item_index)
-        n_factors = model.config.n_factors
-        user_factors = np.zeros((len(cohort_user_rows), n_factors), dtype=np.float64)
-        item_factors = np.zeros((len(catalog_item_rows), n_factors), dtype=np.float64)
-        user_bias = np.zeros(len(cohort_user_rows), dtype=np.float64)
-        item_bias = np.zeros(len(catalog_item_rows), dtype=np.float64)
+        unknown_cohort_users = cohort_user_rows < 0
+        unknown_catalog_items = catalog_item_rows < 0
 
-        known_cohort_users = cohort_user_rows >= 0
-        known_catalog_items = catalog_item_rows >= 0
-        user_factors[known_cohort_users] = model.user_factors[cohort_user_rows[known_cohort_users]]
-        user_bias[known_cohort_users] = model.user_bias[cohort_user_rows[known_cohort_users]]
-        item_factors[known_catalog_items] = model.item_factors[
-            catalog_item_rows[known_catalog_items]
-        ]
-        item_bias[known_catalog_items] = model.item_bias[catalog_item_rows[known_catalog_items]]
+        # Gather directly into the arrays needed by matmul, then zero unknown IDs;
+        # this avoids separate zero-filled arrays plus masked gather temporaries.
+        user_factors = model.user_factors[cohort_user_rows]
+        user_factors[unknown_cohort_users] = 0.0
+        user_bias = model.user_bias[cohort_user_rows]
+        user_bias[unknown_cohort_users] = 0.0
+        item_factors = model.item_factors[catalog_item_rows]
+        item_factors[unknown_catalog_items] = 0.0
+        item_bias = model.item_bias[catalog_item_rows]
+        item_bias[unknown_catalog_items] = 0.0
 
         scores = user_factors @ item_factors.T
         scores += model.mean
         scores += user_bias[:, None]
         scores += item_bias[None, :]
         candidate_row_mask = np.ones(len(self.cohort.catalog_movie_ids), dtype=bool)
+        candidate_finiteness = np.empty_like(candidate_row_mask)
         for row, seen_positions in enumerate(self.cohort.seen_item_positions):
             candidate_row_mask.fill(True)
             candidate_row_mask[seen_positions] = False
-            if not np.isfinite(scores[row, candidate_row_mask]).all():
+            candidate_finiteness.fill(True)
+            np.isfinite(scores[row], out=candidate_finiteness, where=candidate_row_mask)
+            if not candidate_finiteness.all():
                 raise FloatingPointError("ExplicitMF produced a non-finite recommendation score")
         for row, seen_positions in enumerate(self.cohort.seen_item_positions):
             scores[row, seen_positions] = -np.inf
 
-        # The catalog is sorted by movie ID; stable descending-score sorting gives
-        # the same deterministic ascending-ID tie-break as the existing recommender.
-        ranked_columns = np.argsort(-scores, axis=1, kind="stable")[:, : self.k]
+        # The catalog is sorted by movie ID. Negate in place to avoid a full score
+        # copy, then retain the legacy stable descending-score full-catalog sort.
+        np.negative(scores, out=scores)
+        ranked_columns = np.argsort(scores, axis=1, kind="stable")[:, : self.k]
         hits = np.empty(ranked_columns.shape, dtype=bool)
         for row, relevant_positions in enumerate(self.cohort.relevant_item_positions):
             hits[row] = np.isin(ranked_columns[row], relevant_positions)
