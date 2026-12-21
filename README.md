@@ -106,7 +106,10 @@ movie-recommender --data-dir data/demo --k 3 --user-id 101 \
   --markdown artifacts/demo.md
 ```
 
-This generates a tiny, deterministic **synthetic smoke test**. The CLI prints JSON and writes `artifacts/results.json`. Repeating a run with the same environment, data, and arguments produces the same report.
+This generates a tiny, deterministic **synthetic smoke test**. The CLI prints JSON
+and writes `artifacts/results.json`. Repeating a run with the same environment, code
+revision and working-tree state, data, and arguments produces the same report when
+Git metadata is available.
 
 ### Run with MovieLens 100K
 
@@ -265,6 +268,17 @@ users with at least one relevant held-out item.
 - Validation selection compares the six default model kinds, or seven with `--include-explicit-mf`; it does **not** tune factors, alpha, or thresholds. Defaults have not been optimized. Any future tuning must happen on validation, with the test partition kept untouched.
 - **No quality improvement over baselines is asserted.**
 
+### Archived experiments and safe reruns
+
+The committed reports in [`docs/experiments/`](docs/experiments/) are preserved
+historical records. Both experiment runners now default to the Git-ignored
+`artifacts/experiments/` directory and refuse to write under `docs/experiments/` or
+overwrite an existing output; choose fresh output names for each run. The WP2/WP3
+record discloses that its execution tree was dirty and that the exact runner snapshot
+cannot be recovered. Archived timestamps are retained as recorded; verify their
+chronology before citing those results. These records should not be treated as
+fully reproducible benchmarks without resolving their stated provenance limitations.
+
 ---
 
 ## 📂 Repository Layout
@@ -284,8 +298,8 @@ examples/
   make_demo.py       # Generates synthetic smoke-test data
 
 scripts/
-  run_wp2_wp3.py                    # Preserved historical experiment runner
-  run_wp4_wp5_outer_validation.py   # Controlled outer-validation runner
+  run_wp2_wp3.py                    # WP2/WP3 tuning; ignored outputs, no replacement
+  run_wp4_wp5_outer_validation.py   # Controlled outer validation; safe output paths
 
 docs/
   demo-report.md     # Synthetic generated example report

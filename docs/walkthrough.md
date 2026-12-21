@@ -65,7 +65,8 @@ movie-recommender --data-dir data/ml-100k --k 10 --user-id 2 \
 ```
 
 Keep the JSON alongside the Markdown: it records package versions, input hashes,
-configuration and unrounded measurements. Do not replace the synthetic example's
+configuration, unrounded measurements, and Git commit/dirty status when available.
+Do not replace the synthetic example's
 label with “MovieLens” unless those results actually came from MovieLens inputs.
 No real-data experiment was executed for this walkthrough.
 
@@ -109,22 +110,3 @@ ruff format --check .
 Useful feedback includes an installation failure with Python/OS versions, an ID
 alignment counterexample, a metric calculation discrepancy, or a concrete protocol
 improvement. Share a minimal synthetic example rather than redistributing data.
-
-## Optional community post draft
-
-Adapt this only after running the commands yourself. Follow the community's
-self-promotion rules and do not repeatedly post or ask for reciprocal stars.
-
-> I built a small, CPU-only movie-recommendation experiment suite to learn how to
-> evaluate recommendations without feeding held-out ratings into the model.
-> It compares six default models and offers a frozen Explicit MF model as an opt-in;
-> reports include rating error and full-catalog ranking metrics where applicable.
-> There's an offline synthetic demo, a readable example report, and regression tests
-> for non-contiguous IDs and train/test separation. The toy results are not a claim
-> of real-world accuracy; I would especially welcome feedback on the evaluation
-> protocol and first-time installation experience.
->
-> Repository: https://github.com/OmkarSolat-17/Movie-Recommendation-System
-
-Publishing this draft is up to you; no community post has been sent automatically.
-Stars should be an independent reader decision, not a purchase, exchange or a test requirement.

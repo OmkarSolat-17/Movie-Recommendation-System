@@ -9,6 +9,11 @@ def test_markdown_metrics_missing_values_and_escaping():
         "train_interactions": 10,
         "test_interactions": 2,
         "environment": {"python": "3.11"},
+        "source": {
+            "git_available": True,
+            "commit": "abc123",
+            "working_tree_dirty": False,
+        },
         "data_sha256": {"u.data": "abc"},
         "models": {
             "popularity": {
@@ -24,6 +29,8 @@ def test_markdown_metrics_missing_values_and_escaping():
     assert "| popularity | — | — | 0.000000 | — | — | 0 |" in text
     assert "| 900 | A&#124;B &lt;script&gt; |" in text
     assert "SHA-256 u.data | abc" in text
+    assert "Source commit | abc123" in text
+    assert "Working tree dirty | false" in text
     assert "smoke tests" in text
     assert "<script>" not in text
 
@@ -46,6 +53,11 @@ def test_validation_selection_markdown_separates_all_comparisons_from_one_test_r
     report = {
         "config": {"k": 10, "user_id": 51, "select_on_validation": True},
         "environment": {"python": "3.12"},
+        "source": {
+            "git_available": False,
+            "commit": None,
+            "working_tree_dirty": None,
+        },
         "data_sha256": {"u.data": "abc123"},
         "split_protocol": {
             "method": "per_user_chronological",
@@ -96,6 +108,9 @@ def test_validation_selection_markdown_separates_all_comparisons_from_one_test_r
     assert "| RMSE | 0.876543 |" in final_test_section
     assert "global_mean" not in final_test_section
     assert "| 900 | A&#124;B &lt;script&gt; |" in final_test_section
+    assert "Git metadata available | false" in text
+    assert "Source commit | —" in text
+    assert "Working tree dirty | —" in text
     assert "<script>" not in text
 
 

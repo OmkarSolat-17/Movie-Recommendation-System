@@ -26,6 +26,22 @@ def _append_model_configurations(lines, report):
         lines.append(f"| {_cell(model)} | `{values}` |")
 
 
+def _append_source_metadata(lines, report):
+    source = report.get("source")
+    if source is None:
+        return
+    commit = source.get("commit") or "—"
+    dirty = source.get("working_tree_dirty")
+    dirty_text = "—" if dirty is None else str(dirty).lower()
+    lines.extend(
+        [
+            f"| Git metadata available | {str(source.get('git_available', False)).lower()} |",
+            f"| Source commit | {_cell(commit)} |",
+            f"| Working tree dirty | {dirty_text} |",
+        ]
+    )
+
+
 def _render_selection_markdown(report):
     """Render validation comparisons separately from the one selected test result."""
     config = report["config"]
@@ -145,6 +161,7 @@ def _render_selection_markdown(report):
         lines.append(f"| {_cell(key)} | {_cell(value)} |")
     for name, value in report["environment"].items():
         lines.append(f"| {_cell(name)} | {_cell(value)} |")
+    _append_source_metadata(lines, report)
     for name, value in report["data_sha256"].items():
         lines.append(f"| SHA-256 {_cell(name)} | {_cell(value)} |")
     lines.extend(["", "Missing values (—) are not zero. See README for protocol limitations.", ""])
@@ -199,6 +216,7 @@ def render_markdown(report):
         lines.append(f"| {_cell(key)} | {_cell(value)} |")
     for name, value in report["environment"].items():
         lines.append(f"| {_cell(name)} | {_cell(value)} |")
+    _append_source_metadata(lines, report)
     for name, value in report["data_sha256"].items():
         lines.append(f"| SHA-256 {_cell(name)} | {_cell(value)} |")
     lines.extend(

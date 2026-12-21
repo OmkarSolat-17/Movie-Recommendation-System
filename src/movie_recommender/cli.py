@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import platform
+import subprocess
 from importlib.metadata import version
 from pathlib import Path
 
@@ -59,9 +60,39 @@ def _model_configurations(args, model_kinds):
     return configurations
 
 
+def _git_metadata():
+    """Return optional source revision metadata without requiring Git at runtime."""
+    repository_root = Path(__file__).resolve().parents[2]
+    try:
+        commit = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=repository_root,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=2,
+        ).stdout.strip()
+        status = subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=repository_root,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=2,
+        ).stdout
+    except (OSError, UnicodeError, subprocess.SubprocessError):
+        return {"git_available": False, "commit": None, "working_tree_dirty": None}
+    return {
+        "git_available": True,
+        "commit": commit or None,
+        "working_tree_dirty": bool(status.strip()),
+    }
+
+
 def _experiment_metadata(args, selection_workflow):
     return {
         "config": _config(args, selection_workflow),
+        "source": _git_metadata(),
         "environment": {
             "python": platform.python_version(),
             **{name: version(name) for name in ["numpy", "pandas", "scikit-learn"]},

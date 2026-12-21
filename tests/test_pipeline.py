@@ -478,6 +478,7 @@ def test_movielens_loader_and_cli(tmp_path, frames, capsys):
     assert "rmse" not in first["models"]["popularity"]
     assert set(first) == {
         "config",
+        "source",
         "environment",
         "data_sha256",
         "train_interactions",
@@ -500,4 +501,5 @@ def test_movielens_loader_and_cli(tmp_path, frames, capsys):
     }
     assert first["config"]["test_fraction"] == 0.2
     assert len(first["data_sha256"]["u.data"]) == 64
+    assert set(first["source"]) == {"git_available", "commit", "working_tree_dirty"}
     capsys.readouterr()

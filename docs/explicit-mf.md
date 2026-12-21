@@ -87,6 +87,17 @@ movie-recommender --data-dir data/ml-100k --select-on-validation \
   --include-explicit-mf --output artifacts/explicit-mf-selection.json
 ```
 
+The separate WP2/WP3 tuning runner is an optional, potentially long operation—not
+a smoke test. If you intentionally run it with locally supplied MovieLens 100K data,
+use fresh ignored output paths:
+
+```bash
+PYTHONPATH=src python scripts/run_wp2_wp3.py \
+  --data-dir data/ml-100k \
+  --json-out artifacts/experiments/wp2-wp3-rerun.json \
+  --markdown-out artifacts/experiments/wp2-wp3-rerun.md
+```
+
 The one-time WP4/WP5 outer-validation comparison is a distinct, fixed comparison
 with no refit or test evaluation. After the controlled run, its recorded outputs are
 [`wp4-wp5-outer-validation.md`](experiments/wp4-wp5-outer-validation.md) and
@@ -94,8 +105,15 @@ with no refit or test evaluation. After the controlled run, its recorded outputs
 
 ```bash
 PYTHONPATH=src python scripts/run_wp4_wp5_outer_validation.py \
-  --data-dir data/ml-100k
+  --data-dir data/ml-100k \
+  --json-output artifacts/experiments/wp4-wp5-rerun.json \
+  --markdown-output artifacts/experiments/wp4-wp5-rerun.md
 ```
+
+Both experiment runners default to the Git-ignored `artifacts/experiments/` directory.
+They refuse paths under the archived `docs/experiments/` directory and refuse to
+replace existing outputs; choose fresh output names for each run. The checked-in
+WP2/WP3 and WP4/WP5 reports remain preserved as historical records.
 
 That runner fits every model on outer training and scores the same outer-validation
 partition. It reconstructs split membership from ID/timestamp metadata, converts

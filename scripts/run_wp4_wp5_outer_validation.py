@@ -27,6 +27,10 @@ from movie_recommender.data import (
     validate,
 )
 from movie_recommender.evaluation import evaluate
+from movie_recommender.experiment_outputs import (
+    prepare_experiment_outputs,
+    write_experiment_outputs,
+)
 from movie_recommender.models import (
     EXPLICIT_MODEL_KIND,
     MODEL_KINDS,
@@ -44,8 +48,8 @@ SOURCE_PATHS = (
     "src/movie_recommender/explicit_mf.py",
     "src/movie_recommender/models.py",
 )
-DEFAULT_JSON = REPOSITORY_ROOT / "docs/experiments/wp4-wp5-outer-validation.json"
-DEFAULT_MARKDOWN = REPOSITORY_ROOT / "docs/experiments/wp4-wp5-outer-validation.md"
+DEFAULT_JSON = REPOSITORY_ROOT / "artifacts/experiments/wp4-wp5-outer-validation.json"
+DEFAULT_MARKDOWN = REPOSITORY_ROOT / "artifacts/experiments/wp4-wp5-outer-validation.md"
 
 
 def _sha256(path: Path) -> str:
@@ -215,6 +219,9 @@ def _markdown_report(record: dict) -> str:
 
 
 def run(data_dir: Path, json_output: Path, markdown_output: Path) -> dict:
+    json_output, markdown_output = prepare_experiment_outputs(
+        json_output, markdown_output, REPOSITORY_ROOT
+    )
     run_started_utc = datetime.now(UTC).isoformat()
     wall_started = time.perf_counter()
     source = _git_metadata()
@@ -336,13 +343,13 @@ def run(data_dir: Path, json_output: Path, markdown_output: Path) -> dict:
         ),
     }
 
-    json_output.parent.mkdir(parents=True, exist_ok=True)
-    markdown_output.parent.mkdir(parents=True, exist_ok=True)
-    json_output.write_text(
+    write_experiment_outputs(
+        json_output,
+        markdown_output,
         json.dumps(record, indent=2, sort_keys=True, allow_nan=False) + "\n",
-        encoding="utf-8",
+        _markdown_report(record),
+        REPOSITORY_ROOT,
     )
-    markdown_output.write_text(_markdown_report(record), encoding="utf-8")
     return record
 
 

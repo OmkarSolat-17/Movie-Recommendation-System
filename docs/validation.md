@@ -1,5 +1,9 @@
 # Local validation record
 
+This is a cumulative ledger: each dated section records only the checks and environment
+for that point in time. Later entries do not imply earlier checks or experiments were
+rerun.
+
 > **Addendum (WP4/WP5):** the public model registry has an opt-in seventh candidate,
 > `explicit_mf`. Existing six-model CLI defaults and the old `svd` implementation
 > remain unchanged. Use `--include-explicit-mf` to add this fixed candidate to the
@@ -163,3 +167,49 @@ dev requirement because the executable was not present; `pyproject.toml` and
 `requirements-dev.lock` remain unchanged. The controlled seven-model result is
 recorded in the [WP4/WP5 outer-validation report](experiments/wp4-wp5-outer-validation.md)
 and its JSON companion.
+
+## Batch 8 — Release hardening (2026-12-18)
+
+This is a separate verification for Batch 8. The dated results above remain historical
+and were not rerun. No MovieLens input data (`u.data`/`u.item`) or official test
+ratings were accessed, neither historical experiment was run, and no dependencies
+were installed or upgraded. Focused and full-suite tests used only synthetic fixtures
+for runner/output-safety and CLI coverage.
+
+Environment: Linux `6.1.190+-x86_64` with glibc 2.41; Python 3.13.18; NumPy 2.3.5;
+pandas 2.2.3; scikit-learn 1.6.1; pytest 9.0.3; Ruff 0.17.2. This was the pre-existing
+workspace environment, not a recreation of `requirements-dev.lock` (which pins NumPy
+2.4.6, pandas 2.3.3, scikit-learn 1.9.1, pytest 8.4.2, and other versions). In
+particular, pytest 9.0.3 is outside the declared `dev` extra range (`pytest<9`). No
+claim is made that the locked environment was installed; `pip check` below applies to
+the packages present in this workspace.
+
+### Checks executed for Batch 8
+
+| Command or verification | Observed result |
+| --- | --- |
+| Focused output-safety, Git-provenance, pipeline, reporting, and outer-runner tests | `PYTHONPATH=src python -m pytest tests/test_experiment_output_safety.py tests/test_cli_provenance.py tests/test_pipeline.py tests/test_reporting.py tests/test_outer_validation_runner.py -q`: **75 passed in 1.39s** |
+| Full local suite, run once at the end | `PYTHONPATH=src python -m pytest -q`: **181 passed in 2.22s** |
+| `ruff check .` | All checks passed |
+| `ruff format --check .` | 37 files already formatted |
+| `python -m pip check` | No broken requirements found |
+| `git diff --check` | Passed after cleanup |
+| Ignored-output verification | Both default `artifacts/experiments/` paths matched `.gitignore`; `git ls-files -- artifacts` returned no tracked files |
+| Historical report integrity | All four SHA-256 hashes matched the values captured before Batch 8 edits; see the list below |
+
+Preserved historical artifact hashes:
+
+- `docs/experiments/wp2-wp3-movielens100k.json` — `d484fdf304e69fb064ef2c90b1979e12e02a77dae4ddaec5c7cabc644476a1db`
+- `docs/experiments/wp2-wp3-movielens100k.md` — `129b4d6c6f1bb94baaf039f1cbb4f660ef6c90717496a136d270450d36a1dfab`
+- `docs/experiments/wp4-wp5-outer-validation.json` — `2659929d3c5f932556e4833e345abac5c4515361699b55245b085a7eb0e6f021`
+- `docs/experiments/wp4-wp5-outer-validation.md` — `4c31281ea52d66b096593f773b4ef35c3f7d6ee38d6224c023bbbcb2398fc57c`
+
+### Inspected but not run
+
+The checked-in `.github/workflows/ci.yml` configures hosted CI on Ubuntu with Python
+3.11 and 3.12, installs the locked development requirements and editable package, then
+runs Ruff, formatting, pytest, and `movie-recommender --help`. The workflow was
+inspected only: hosted CI, its Python 3.11/3.12 jobs, dependency installation, and the
+standalone console-script help command were not run for Batch 8. No MovieLens runner
+preflight, tuning, outer-validation experiment, real-data benchmark, or test-rating
+evaluation was performed.

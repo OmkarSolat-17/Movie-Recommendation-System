@@ -14,6 +14,7 @@ import importlib.metadata
 import json
 import os
 import platform
+import shlex
 import subprocess
 import sys
 import time
@@ -30,6 +31,10 @@ sys.path.insert(0, str(REPOSITORY_ROOT / "src"))
 from movie_recommender.data import (
     load_movielens_outer_training,
     split_expanding_chronological_folds,
+)
+from movie_recommender.experiment_outputs import (
+    prepare_experiment_outputs,
+    write_experiment_outputs,
 )
 from movie_recommender.explicit_mf import ExplicitMF
 from movie_recommender.tuning import (
@@ -55,8 +60,8 @@ from movie_recommender.tuning import (
 
 MEMORY_LIMIT_BYTES = 1024**3
 RUNTIME_LIMIT_SECONDS = 60 * 60
-DEFAULT_JSON_OUTPUT = Path("docs/experiments/wp2-wp3-movielens100k.json")
-DEFAULT_MARKDOWN_OUTPUT = Path("docs/experiments/wp2-wp3-movielens100k.md")
+DEFAULT_JSON_OUTPUT = Path("artifacts/experiments/wp2-wp3-movielens100k.json")
+DEFAULT_MARKDOWN_OUTPUT = Path("artifacts/experiments/wp2-wp3-movielens100k.md")
 
 
 def _sha256_file(path: Path) -> str:
@@ -516,7 +521,7 @@ def _markdown_report(record: dict) -> str:
             "",
             "## Reproducibility",
             "",
-            f"- Re-run command: `{record['execution']['command']}` (the JSON and Markdown outputs use the documented default paths).",
+            f"- Re-run command: `{record['execution']['command']}`.",
             "- Exact source-file hashes, environment versions, fold/cohort details, per-epoch preflight curves, all fold metrics (if run), and gate calculations are in the sibling JSON record.",
             "- The recorded source commit is the parent/base commit visible at execution; `source_file_sha256` identifies the exact source files used for the run. Any post-run report-only repair and its corrected script hash are noted below.",
             "- No changes were made to the default CLI or the six existing recommender algorithms.",
@@ -537,16 +542,19 @@ def _markdown_report(record: dict) -> str:
 
 
 def _write_records(json_path: Path, markdown_path: Path, record: dict) -> None:
-    json_path.parent.mkdir(parents=True, exist_ok=True)
-    markdown_path.parent.mkdir(parents=True, exist_ok=True)
-    json_path.write_text(
+    write_experiment_outputs(
+        json_path,
+        markdown_path,
         json.dumps(record, indent=2, sort_keys=True, allow_nan=False) + "\n",
-        encoding="utf-8",
+        _markdown_report(record),
+        REPOSITORY_ROOT,
     )
-    markdown_path.write_text(_markdown_report(record), encoding="utf-8")
 
 
 def run(data_dir: Path, json_output: Path, markdown_output: Path) -> dict:
+    json_output, markdown_output = prepare_experiment_outputs(
+        json_output, markdown_output, REPOSITORY_ROOT
+    )
     started_wall = time.perf_counter()
     run_started_utc = datetime.now(UTC).isoformat()
     source = _git_metadata()
@@ -628,7 +636,18 @@ def run(data_dir: Path, json_output: Path, markdown_output: Path) -> dict:
         "experiment": "WP2 chronological expanding folds + WP3 ExplicitMF hyperparameter tuning",
         "execution": {
             "script": "scripts/run_wp2_wp3.py",
-            "command": f"python scripts/run_wp2_wp3.py --data-dir {data_dir}",
+            "command": shlex.join(
+                [
+                    "python",
+                    "scripts/run_wp2_wp3.py",
+                    "--data-dir",
+                    str(data_dir),
+                    "--json-out",
+                    str(json_output),
+                    "--markdown-out",
+                    str(markdown_output),
+                ]
+            ),
             "python_executable": sys.executable,
             "data_directory": str(data_dir),
             "json_output": str(json_output),
