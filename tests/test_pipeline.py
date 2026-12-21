@@ -83,6 +83,25 @@ def test_ids_seen_exclusion_cold_start_and_determinism(frames, kind):
     assert evaluate(model, test)["test_interactions"] == 2
 
 
+@pytest.mark.parametrize("kind", MODELS)
+def test_recommend_skips_scoring_when_every_catalog_item_is_seen(monkeypatch, frames, kind):
+    _, movies = frames
+    train = pd.DataFrame(
+        [
+            (51, int(movie_id), 4, timestamp)
+            for timestamp, movie_id in enumerate(movies.movie_id, start=1)
+        ],
+        columns=["user_id", "movie_id", "rating", "timestamp"],
+    )
+    model = Recommender(kind, factors=2, seed=7).fit(train, movies)
+
+    def reject_full_catalog_scoring(*args, **kwargs):
+        pytest.fail("recommend() should skip scoring when no unseen items remain")
+
+    monkeypatch.setattr(model, "scores", reject_full_catalog_scoring)
+    assert model.recommend(51, 10) == []
+
+
 @pytest.mark.parametrize("kind", BASELINE_KINDS)
 def test_legacy_baseline_outputs_match_expected_behavior(frames, kind):
     ratings, movies = frames
@@ -137,6 +156,8 @@ def test_in_place_content_profiles_match_legacy_scores_and_order(monkeypatch, fr
     assert copy is False
     assert profile_output is profile_input
     np.testing.assert_array_equal(model.content, legacy_content)
+    original_content = model.content.copy()
+    original_cf = model.cf.copy() if kind == "hybrid" else None
 
     for user_id in [*model.user_ids.tolist(), 999]:
         if user_id not in model.user_index:
@@ -150,7 +171,12 @@ def test_in_place_content_profiles_match_legacy_scores_and_order(monkeypatch, fr
                 expected_scores = alpha * np.clip(model.cf[row], 1, 5) + (1 - alpha) * (
                     content_scores
                 )
-        np.testing.assert_array_equal(model.scores(user_id), expected_scores)
+        actual_scores = model.scores(user_id)
+        np.testing.assert_array_equal(actual_scores, expected_scores)
+        if user_id in model.user_index:
+            assert not np.shares_memory(actual_scores, model.content)
+            if kind == "hybrid":
+                assert not np.shares_memory(actual_scores, model.cf)
 
         candidate_indices = [
             index
@@ -160,6 +186,10 @@ def test_in_place_content_profiles_match_legacy_scores_and_order(monkeypatch, fr
         candidate_indices.sort(key=lambda index: (-expected_scores[index], model.movie_ids[index]))
         expected_recommendations = [int(model.movie_ids[index]) for index in candidate_indices[:10]]
         assert model.recommend(user_id, 10) == expected_recommendations
+
+    np.testing.assert_array_equal(model.content, original_content)
+    if kind == "hybrid":
+        np.testing.assert_array_equal(model.cf, original_cf)
 
 
 @pytest.mark.parametrize("kind", ["svd", "hybrid"])

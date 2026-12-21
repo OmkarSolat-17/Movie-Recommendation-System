@@ -115,10 +115,15 @@ class Recommender:
         row = self.user_index[user_id]
         if self.kind == "svd":
             return np.clip(self.cf[row], 1, 5)
-        content = 1 + 4 * self.content[row]
+        content = 4 * self.content[row]
+        np.add(1, content, out=content)
         if self.kind == "content":
             return content
-        return self.alpha * np.clip(self.cf[row], 1, 5) + (1 - self.alpha) * content
+        cf_scores = np.clip(self.cf[row], 1, 5)
+        np.multiply(self.alpha, cf_scores, out=cf_scores)
+        np.multiply(1 - self.alpha, content, out=content)
+        np.add(cf_scores, content, out=cf_scores)
+        return cf_scores
 
     def _legacy_score_at_index(self, user_id, index):
         """Return the scalar equivalent of ``scores(user_id)[index]``."""
@@ -171,8 +176,10 @@ class Recommender:
         """Rank all unseen catalog items, breaking score ties by ascending movie ID."""
         if k < 1:
             raise ValueError("k must be positive")
-        scores = self.scores(user_id)
         seen = self.seen.get(user_id, set())
         candidates = [i for i, mid in enumerate(self.movie_ids) if mid not in seen]
+        if not candidates:
+            return []
+        scores = self.scores(user_id)
         candidates.sort(key=lambda i: (-scores[i], self.movie_ids[i]))
         return [int(self.movie_ids[i]) for i in candidates[:k]]
