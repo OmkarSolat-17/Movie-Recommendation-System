@@ -15,6 +15,8 @@ MODEL_DESCRIPTIONS = (
         "score_basis": "rating prediction",
         "rmse_applies": True,
         "opt_in": False,
+        "cold_user_fallback": "training item means",
+        "cold_item_fallback": "training global mean",
     },
     {
         "kind": "item_mean",
@@ -23,6 +25,8 @@ MODEL_DESCRIPTIONS = (
         "score_basis": "rating prediction",
         "rmse_applies": True,
         "opt_in": False,
+        "cold_user_fallback": "training item means",
+        "cold_item_fallback": "training global mean for movies without training ratings",
     },
     {
         "kind": "popularity",
@@ -31,6 +35,8 @@ MODEL_DESCRIPTIONS = (
         "score_basis": "count",
         "rmse_applies": False,
         "opt_in": False,
+        "cold_user_fallback": "training item means",
+        "cold_item_fallback": "zero training interactions (count score)",
     },
     {
         "kind": "svd",
@@ -39,6 +45,8 @@ MODEL_DESCRIPTIONS = (
         "score_basis": "rating prediction",
         "rmse_applies": True,
         "opt_in": False,
+        "cold_user_fallback": "training item means",
+        "cold_item_fallback": "training global mean for catalog items without training interactions",
     },
     {
         "kind": "content",
@@ -50,6 +58,8 @@ MODEL_DESCRIPTIONS = (
         "score_basis": "ranking score",
         "rmse_applies": True,
         "opt_in": False,
+        "cold_user_fallback": "training item means",
+        "cold_item_fallback": "scores the catalog movie's available genre vector",
     },
     {
         "kind": "hybrid",
@@ -61,6 +71,8 @@ MODEL_DESCRIPTIONS = (
         "score_basis": "ranking score",
         "rmse_applies": True,
         "opt_in": False,
+        "cold_user_fallback": "training item means",
+        "cold_item_fallback": "global mean for the SVD component; genre score remains active",
     },
     {
         "kind": "explicit_mf",
@@ -72,6 +84,8 @@ MODEL_DESCRIPTIONS = (
         "score_basis": "rating prediction",
         "rmse_applies": True,
         "opt_in": True,
+        "cold_user_fallback": "global mean plus trained-item biases; no user bias or factors",
+        "cold_item_fallback": "global mean plus user bias for a known user",
     },
 )
 
@@ -97,7 +111,8 @@ METHOD_SECTIONS = (
             "Validation-based selection uses a per-user chronological train/validation/test "
             "split, ordered by timestamp and then movie ID. Real-data recommendations "
             "reconstruct that existing outer split from metadata and fit only outer-training "
-            "ratings; held-out rating values are not parsed."
+            "ratings; held-out rating values are not parsed. movie-explore recommend rejects "
+            "users absent from outer training, so model cold-user fallbacks are not reached."
         ),
     },
     {
@@ -129,15 +144,15 @@ METHOD_SECTIONS = (
 )
 
 
-def _limit_value(value):
-    """Parse the explorer's bounded result count."""
+def _result_count(value):
+    """Parse a result count bounded from 1 through 50."""
     try:
-        limit = int(value)
+        count = int(value)
     except (TypeError, ValueError) as exc:
-        raise argparse.ArgumentTypeError("limit must be an integer from 1 to 50") from exc
-    if not 1 <= limit <= 50:
-        raise argparse.ArgumentTypeError("limit must be between 1 and 50")
-    return limit
+        raise argparse.ArgumentTypeError("count must be an integer from 1 to 50") from exc
+    if not 1 <= count <= 50:
+        raise argparse.ArgumentTypeError("count must be between 1 and 50")
+    return count
 
 
 def _add_shared_options(parser, *, subparser=False):
@@ -176,12 +191,12 @@ def _build_parser():
     search_parser = subparsers.add_parser("search", help="Search movie titles")
     _add_shared_options(search_parser, subparser=True)
     search_parser.add_argument("text", help="Case-insensitive title text")
-    search_parser.add_argument("--limit", type=_limit_value, default=10)
+    search_parser.add_argument("--limit", type=_result_count, default=10)
 
     genre_parser = subparsers.add_parser("genre", help="List movies in a genre")
     _add_shared_options(genre_parser, subparser=True)
     genre_parser.add_argument("name", help="Genre name, such as Drama or Sci-Fi")
-    genre_parser.add_argument("--limit", type=_limit_value, default=10)
+    genre_parser.add_argument("--limit", type=_result_count, default=10)
 
     movie_parser = subparsers.add_parser("movie", help="Show one movie's available catalog fields")
     _add_shared_options(movie_parser, subparser=True)
@@ -191,14 +206,25 @@ def _build_parser():
         "recommend", help="Recommend unseen movies using outer-training data only"
     )
     _add_shared_options(recommend_parser, subparser=True)
-    recommend_parser.add_argument("user_id", type=int, help="MovieLens user ID in outer training")
+    recommend_parser.add_argument(
+        "--user",
+        dest="user_id",
+        type=int,
+        required=True,
+        help="MovieLens user ID in outer training",
+    )
+    recommend_parser.add_argument(
+        "--k",
+        type=_result_count,
+        default=10,
+        help="Maximum number of recommendations (default: 10; range: 1 to 50)",
+    )
     recommend_parser.add_argument(
         "--model",
         choices=MODEL_KINDS,
         default="hybrid",
         help="Ranking model (default: hybrid)",
     )
-    recommend_parser.add_argument("--limit", type=_limit_value, default=10)
 
     return parser
 
@@ -256,6 +282,9 @@ def _load_lab_payload():
                 "precision@10": metrics["precision@10"],
                 "recall@10": metrics["recall@10"],
                 "rmse": metrics.get("rmse"),
+                "mae": metrics.get("mae"),
+                "validation_users": metrics["validation_users"],
+                "validation_interactions": metrics["validation_interactions"],
                 "ranking_users": metrics["ranking_users"],
             }
         )
@@ -263,6 +292,12 @@ def _load_lab_payload():
     ranking_users = rows[0]["ranking_users"]
     if any(row["ranking_users"] != ranking_users for row in rows):
         raise ValueError("Archived model rows do not share one ranking-user cohort")
+    validation_users = report["data"]["outer_validation_users"]
+    validation_interactions = report["data"]["outer_validation_interactions"]
+    if any(row["validation_users"] != validation_users for row in rows):
+        raise ValueError("Archived model rows do not share the validation-user cohort")
+    if any(row["validation_interactions"] != validation_interactions for row in rows):
+        raise ValueError("Archived model rows do not share the validation-interaction cohort")
 
     return {
         "title": "Fixed outer-validation comparison",
@@ -271,7 +306,8 @@ def _load_lab_payload():
         "evaluation_partition": protocol["evaluation_partition"],
         "comparison_type": protocol["comparison_type"],
         "test_results_included": False,
-        "validation_users": report["data"]["outer_validation_users"],
+        "validation_users": validation_users,
+        "validation_interactions": validation_interactions,
         "ranking_users": ranking_users,
         "relevance_threshold": protocol["relevance_threshold"],
         "candidate_policy": protocol["candidate_policy"],
@@ -293,6 +329,8 @@ def _format_models(payload):
                 f"  Score basis: {model['score_basis']}",
                 f"  RMSE applies: {'yes' if model['rmse_applies'] else 'no'}",
                 f"  Opt-in: {'yes' if model['opt_in'] else 'no'}",
+                f"  Cold-user fallback: {model['cold_user_fallback']}",
+                f"  Cold-item fallback: {model['cold_item_fallback']}",
                 "",
             ]
         )
@@ -318,13 +356,18 @@ def _format_lab(payload):
         f"Relevance threshold: rating >= {payload['relevance_threshold']}",
         f"Candidate policy: {payload['candidate_policy']}",
         "",
-        "Model\tKind\tNDCG@10\tPrecision@10\tRecall@10\tRMSE\tRanking users",
+        (
+            "Model\tKind\tNDCG@10\tPrecision@10\tRecall@10\tRMSE\tMAE\t"
+            "Validation users\tValidation interactions\tRanking users"
+        ),
     ]
     for row in payload["models"]:
         rmse = "n/a" if row["rmse"] is None else repr(row["rmse"])
+        mae = "n/a" if row["mae"] is None else repr(row["mae"])
         lines.append(
             f"{row['name']}\t{row['kind']}\t{row['ndcg@10']!r}\t"
-            f"{row['precision@10']!r}\t{row['recall@10']!r}\t{rmse}\t{row['ranking_users']}"
+            f"{row['precision@10']!r}\t{row['recall@10']!r}\t{rmse}\t{mae}\t"
+            f"{row['validation_users']}\t{row['validation_interactions']}\t{row['ranking_users']}"
         )
     return "\n".join(lines)
 
@@ -341,7 +384,7 @@ def _format_movie_rows(rows):
 def _format_recommendations(payload):
     heading = (
         f"Recommendations for user {payload['user_id']} using {payload['model']} "
-        "(fit on outer training only)"
+        f"(K={payload['k']}; fit on outer training only)"
     )
     if not payload["recommendations"]:
         return f"{heading}\n(no unseen catalog movies available)"
@@ -395,13 +438,14 @@ def main(argv=None):
             )
         try:
             model = Recommender(kind=args.model).fit(train, movies)
-            movie_ids = model.recommend(args.user_id, args.limit)
+            movie_ids = model.recommend(args.user_id, args.k)
         except (RuntimeError, TypeError, ValueError) as exc:
             parser.error(f"Could not generate training-only recommendations: {exc}")
         catalog = movies.set_index("movie_id", drop=False)
         recommendations = [_record(catalog.loc[movie_id]) for movie_id in movie_ids]
         payload = {
             "user_id": args.user_id,
+            "k": args.k,
             "model": args.model,
             "fit_partition": "outer training only",
             "recommendations": recommendations,

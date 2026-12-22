@@ -60,6 +60,25 @@ def test_models_json_has_all_kinds_and_popularity_semantics(capsys):
     assert popularity["opt_in"] is False
     explicit_mf = next(item for item in payload["models"] if item["kind"] == "explicit_mf")
     assert explicit_mf["opt_in"] is True
+    assert explicit_mf["cold_user_fallback"] == (
+        "global mean plus trained-item biases; no user bias or factors"
+    )
+    assert explicit_mf["cold_item_fallback"] == "global mean plus user bias for a known user"
+    svd = next(item for item in payload["models"] if item["kind"] == "svd")
+    assert svd["cold_item_fallback"] == (
+        "training global mean for catalog items without training interactions"
+    )
+    legacy_models = [item for item in payload["models"] if item["kind"] != "explicit_mf"]
+    assert all(item["cold_user_fallback"] == "training item means" for item in legacy_models)
+    assert {item["kind"]: item["cold_item_fallback"] for item in payload["models"]} == {
+        "global_mean": "training global mean",
+        "item_mean": "training global mean for movies without training ratings",
+        "popularity": "zero training interactions (count score)",
+        "svd": "training global mean for catalog items without training interactions",
+        "content": "scores the catalog movie's available genre vector",
+        "hybrid": "global mean for the SVD component; genre score remains active",
+        "explicit_mf": "global mean plus user bias for a known user",
+    }
 
 
 def test_models_text_uses_same_descriptions(capsys):
@@ -73,6 +92,8 @@ def test_models_text_uses_same_descriptions(capsys):
         assert model["score_basis"] in text
         assert f"RMSE applies: {'yes' if model['rmse_applies'] else 'no'}" in text
         assert f"Opt-in: {'yes' if model['opt_in'] else 'no'}" in text
+        assert f"Cold-user fallback: {model['cold_user_fallback']}" in text
+        assert f"Cold-item fallback: {model['cold_item_fallback']}" in text
 
 
 def test_method_json_and_text_share_sections(capsys):
@@ -96,17 +117,29 @@ def test_lab_values_match_archived_report_at_stored_precision(capsys):
     text = _run(["lab"], capsys).out
 
     assert payload["ranking_users"] == 905
+    assert payload["validation_users"] == 943
+    assert payload["validation_users"] == source["data"]["outer_validation_users"]
+    assert payload["validation_interactions"] == source["data"]["outer_validation_interactions"]
     assert payload["evaluation_partition"] == "outer validation only"
     assert payload["fit_partition"] == "outer training only"
     assert payload["test_results_included"] is False
     assert [row["kind"] for row in payload["models"]] == list(LAB_MODEL_ORDER)
     for row in payload["models"]:
         source_metrics = source["models"][row["kind"]]["metrics"]
-        for metric in ("ndcg@10", "precision@10", "recall@10", "ranking_users"):
+        for metric in (
+            "ndcg@10",
+            "precision@10",
+            "recall@10",
+            "ranking_users",
+            "validation_users",
+            "validation_interactions",
+        ):
             assert row[metric] == source_metrics[metric]
             assert repr(row[metric]) in text
         assert row["rmse"] == source_metrics.get("rmse")
         assert ("n/a" if row["rmse"] is None else repr(row["rmse"])) in text
+        assert row["mae"] == source_metrics.get("mae")
+        assert ("n/a" if row["mae"] is None else repr(row["mae"])) in text
     assert "not model selection" in text
     assert "does not contain test results" in text
     assert "Source: docs/experiments/wp4-wp5-outer-validation.json" in text
@@ -178,7 +211,7 @@ def test_limit_must_be_between_one_and_fifty(catalog_dir, capsys):
     output = _run_error(
         ["search", "alpha", "--data-dir", str(catalog_dir), "--limit", "51"], capsys
     )
-    assert "limit must be between 1 and 50" in output.err
+    assert "count must be between 1 and 50" in output.err
 
 
 def test_models_command_accepts_unused_data_dir(catalog_dir, capsys):
@@ -218,12 +251,13 @@ def test_synthetic_recommendation_uses_outer_training_and_excludes_seen(tmp_path
         _run(
             [
                 "recommend",
+                "--user",
                 "101",
                 "--data-dir",
                 str(data_dir),
                 "--model",
                 "global_mean",
-                "--limit",
+                "--k",
                 "2",
                 "--json",
             ],
@@ -233,10 +267,11 @@ def test_synthetic_recommendation_uses_outer_training_and_excludes_seen(tmp_path
     text = _run(
         [
             "recommend",
+            "--user",
             "101",
             "--model",
             "global_mean",
-            "--limit",
+            "--k",
             "2",
             "--data-dir",
             str(data_dir),
@@ -245,6 +280,7 @@ def test_synthetic_recommendation_uses_outer_training_and_excludes_seen(tmp_path
     ).out
 
     assert payload["fit_partition"] == "outer training only"
+    assert payload["k"] == 2
     assert payload["user_id"] == 101
     assert payload["model"] == "global_mean"
     assert all(
@@ -260,26 +296,76 @@ def test_synthetic_recommendation_uses_outer_training_and_excludes_seen(tmp_path
     assert "Seen Delta" not in text
     assert "Unseen Alpha" in text
     assert "Unseen Gamma" in text
+    assert "K=2" in text
     assert "score" not in text.casefold()
     assert "rating" not in text.casefold()
 
 
+@pytest.mark.parametrize("k", [0, 51])
+def test_recommend_rejects_k_outside_bounds(tmp_path, capsys, k):
+    data_dir = _make_training_only_data(tmp_path / "training")
+    output = _run_error(
+        ["recommend", "--user", "101", "--k", str(k), "--data-dir", str(data_dir)],
+        capsys,
+    )
+
+    assert output.out == ""
+    assert "--k: count must be between 1 and 50" in output.err
+
+
+@pytest.mark.parametrize(("k", "expected_ids"), [(1, [10]), (50, [10, 30, 50])])
+def test_recommend_accepts_k_boundaries(tmp_path, capsys, k, expected_ids):
+    data_dir = _make_training_only_data(tmp_path / "training")
+    output = _run(
+        [
+            "recommend",
+            "--user",
+            "101",
+            "--k",
+            str(k),
+            "--model",
+            "global_mean",
+            "--data-dir",
+            str(data_dir),
+            "--json",
+        ],
+        capsys,
+    )
+    payload = json.loads(output.out)
+
+    assert payload["k"] == k
+    assert [movie["movie_id"] for movie in payload["recommendations"]] == expected_ids
+
+
+def test_recommend_requires_user_option(catalog_dir, capsys):
+    output = _run_error(["recommend", "--k", "1", "--data-dir", str(catalog_dir)], capsys)
+    assert "the following arguments are required: --user" in output.err
+
+
 def test_recommend_rejects_user_without_outer_training_history(tmp_path, capsys):
     data_dir = _make_training_only_data(tmp_path / "training")
-    output = _run_error(["recommend", "999", "--data-dir", str(data_dir)], capsys)
+    output = _run_error(["recommend", "--user", "999", "--data-dir", str(data_dir)], capsys)
     assert "User ID 999 has no interactions in outer training" in output.err
     assert "known training user" in output.err
 
 
 def test_recommend_requires_ratings_file(catalog_dir, capsys):
-    output = _run_error(["recommend", "101", "--data-dir", str(catalog_dir)], capsys)
+    output = _run_error(["recommend", "--user", "101", "--data-dir", str(catalog_dir)], capsys)
     assert "Ratings file not found" in output.err
     assert "u.data" in output.err
 
 
 def test_recommend_rejects_unknown_model_kind(catalog_dir, capsys):
     output = _run_error(
-        ["recommend", "101", "--model", "not-a-model", "--data-dir", str(catalog_dir)],
+        [
+            "recommend",
+            "--user",
+            "101",
+            "--model",
+            "not-a-model",
+            "--data-dir",
+            str(catalog_dir),
+        ],
         capsys,
     )
     assert "invalid choice" in output.err

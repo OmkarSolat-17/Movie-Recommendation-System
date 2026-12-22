@@ -414,11 +414,16 @@ movie-explore lab
 movie-explore search "toy story" --data-dir data/ml-100k
 movie-explore genre "Action" --data-dir data/ml-100k
 movie-explore movie 1 --data-dir data/ml-100k
+# Use a user ID present in the outer-training partition:
+movie-explore recommend --user 101 --k 10 --data-dir data/ml-100k
 ```
 
-Add `--json` to any command for machine-readable output. Search, genre, and recommendation
-results default to 10 movies; `--limit` accepts values from 1 to 50. Movie rows show only
-catalog fields already available to the project: movie ID, title, and genres.
+Add `--json` to any command for machine-readable output. Search and genre results default
+to 10 movies and use `--limit` (1–50); recommendations default to 10 and use `--k` (1–50).
+The `models` command documents cold-user and cold-item fallbacks. The recommendation
+command rejects users absent from outer training, so cold-user fallbacks are not used
+there. Movie rows show only catalog fields already available to the project: movie ID,
+title, and genres.
 
 To try the catalog and recommendation commands without downloading MovieLens, generate
 the tiny synthetic smoke-test fixture:
@@ -428,7 +433,7 @@ python examples/make_demo.py --output data/demo
 movie-explore search "synthetic" --data-dir data/demo
 movie-explore genre "Action" --data-dir data/demo
 movie-explore movie 10 --data-dir data/demo
-movie-explore recommend 101 --model global_mean --limit 5 --data-dir data/demo
+movie-explore recommend --user 101 --model global_mean --k 5 --data-dir data/demo
 ```
 
 The synthetic titles are test fixtures, not real movies or recommendation-quality
