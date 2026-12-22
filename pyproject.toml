@@ -15,6 +15,7 @@ dev = ["pytest>=8,<9", "ruff>=0.9,<1"]
 
 [project.scripts]
 movie-recommender = "movie_recommender.cli:main"
+movie-explore = "movie_recommender.explore_cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -34,6 +34,7 @@
 - [Models](#-models)
 - [Experiments and tuning](#-experiments-and-tuning)
 - [Quick start](#-quick-start)
+- [Explore in the terminal](#-explore-in-the-terminal)
 - [CLI reference](#-cli-reference)
 - [Testing and quality](#-testing-and-quality)
 - [Reproducibility](#-reproducibility)
@@ -145,6 +146,7 @@ flowchart TB
 | `experiment_outputs.py` | Input hashes, fingerprints, runtime versions |
 | `reporting.py` | Writes JSON (full precision) and Markdown reports |
 | `cli.py` | The `movie-recommender` entry point |
+| `explore_cli.py` | Read-only `movie-explore` terminal browser |
 
 ---
 
@@ -391,6 +393,58 @@ movie-recommender --data-dir data/ml-100k --select-on-validation \
 movie-recommender --data-dir data/ml-100k --include-explicit-mf \
   --output artifacts/seven-models.json --markdown artifacts/seven-models.md
 ```
+
+---
+
+## 🧭 Explore in the terminal
+
+`movie-explore` is a read-only companion to `movie-recommender`; it does not change the
+existing comparison command. `models`, `method`, and `lab` need no dataset. Catalog
+commands require the directory containing MovieLens `u.item`; `recommend` also requires
+`u.data` and fits the selected model on the existing outer-training partition only. The
+Lab reads the archived outer-validation JSON; it does not fit models or recompute the
+table.
+
+```bash
+movie-explore models
+movie-explore method
+movie-explore lab
+
+# After downloading MovieLens 100K and extracting it to data/ml-100k:
+movie-explore search "toy story" --data-dir data/ml-100k
+movie-explore genre "Action" --data-dir data/ml-100k
+movie-explore movie 1 --data-dir data/ml-100k
+```
+
+Add `--json` to any command for machine-readable output. Search, genre, and recommendation
+results default to 10 movies; `--limit` accepts values from 1 to 50. Movie rows show only
+catalog fields already available to the project: movie ID, title, and genres.
+
+To try the catalog and recommendation commands without downloading MovieLens, generate
+the tiny synthetic smoke-test fixture:
+
+```bash
+python examples/make_demo.py --output data/demo
+movie-explore search "synthetic" --data-dir data/demo
+movie-explore genre "Action" --data-dir data/demo
+movie-explore movie 10 --data-dir data/demo
+movie-explore recommend 101 --model global_mean --limit 5 --data-dir data/demo
+```
+
+The synthetic titles are test fixtures, not real movies or recommendation-quality
+results. Example output from the synthetic search command:
+
+```console
+$ movie-explore search synthetic --data-dir data/demo --limit 3
+Title search: 'synthetic' (12 matches; showing 3; limit 3)
+ID	Title	Genres
+10	Synthetic movie 0	Action
+17	Synthetic movie 1	Adventure
+24	Synthetic movie 2	Animation
+```
+
+Read [the terminal explorer note](docs/terminal-explorer.md) for command semantics and
+limitations.
 
 ---
 
