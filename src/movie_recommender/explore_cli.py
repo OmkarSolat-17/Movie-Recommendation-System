@@ -10,6 +10,7 @@ from .models import MODEL_KINDS, Recommender
 MODEL_DESCRIPTIONS = (
     {
         "kind": "global_mean",
+        "default_for_recommend": False,
         "name": "Global Mean",
         "description": "Uses the training-set global mean as the known-user rating-prediction baseline.",
         "score_basis": "rating prediction",
@@ -20,6 +21,7 @@ MODEL_DESCRIPTIONS = (
     },
     {
         "kind": "item_mean",
+        "default_for_recommend": False,
         "name": "Item Mean",
         "description": "Uses each movie's mean training rating, with a global-mean fallback.",
         "score_basis": "rating prediction",
@@ -30,6 +32,7 @@ MODEL_DESCRIPTIONS = (
     },
     {
         "kind": "popularity",
+        "default_for_recommend": True,
         "name": "Popularity",
         "description": "Ranks movies by training interaction count; counts are not ratings.",
         "score_basis": "count",
@@ -40,6 +43,7 @@ MODEL_DESCRIPTIONS = (
     },
     {
         "kind": "svd",
+        "default_for_recommend": False,
         "name": "SVD",
         "description": "Truncated SVD of the zero-filled training matrix; predictions are clipped to [1, 5].",
         "score_basis": "rating prediction",
@@ -50,6 +54,7 @@ MODEL_DESCRIPTIONS = (
     },
     {
         "kind": "content",
+        "default_for_recommend": False,
         "name": "Content",
         "description": (
             "Compares rating-weighted genre profiles with TF-IDF genre vectors; "
@@ -63,6 +68,7 @@ MODEL_DESCRIPTIONS = (
     },
     {
         "kind": "hybrid",
+        "default_for_recommend": False,
         "name": "Hybrid",
         "description": (
             "Blends the existing SVD and content scores (alpha=0.7 by default); "
@@ -76,6 +82,7 @@ MODEL_DESCRIPTIONS = (
     },
     {
         "kind": "explicit_mf",
+        "default_for_recommend": False,
         "name": "Explicit MF",
         "description": (
             "Observed-only biased matrix factorization with the frozen one-epoch "
@@ -101,6 +108,10 @@ LAB_MODEL_ORDER = (
 )
 LAB_REPORT_PATH = (
     Path(__file__).resolve().parents[2] / "docs" / "experiments" / "wp4-wp5-outer-validation.json"
+)
+RECOMMENDATION_NOTE = (
+    "Recommendations exclude only items seen in outer training. They can include movies the "
+    "user rated in the held-out period; held-out data is not used to filter recommendations."
 )
 
 METHOD_SECTIONS = (
@@ -222,8 +233,8 @@ def _build_parser():
     recommend_parser.add_argument(
         "--model",
         choices=MODEL_KINDS,
-        default="hybrid",
-        help="Ranking model (default: hybrid)",
+        default="popularity",
+        help="Ranking model (default: popularity)",
     )
 
     return parser
@@ -315,6 +326,20 @@ def _load_lab_payload():
     }
 
 
+def _load_archived_training_digest():
+    """Read the training-row fingerprint from the fixed archived validation report."""
+    with LAB_REPORT_PATH.open(encoding="utf-8") as source:
+        report = json.load(source)
+    digest = report["data"]["outer_training_sha256"]
+    if (
+        not isinstance(digest, str)
+        or len(digest) != 64
+        or any(character not in "0123456789abcdef" for character in digest)
+    ):
+        raise ValueError("Archived outer_training_sha256 is not a lowercase SHA-256 digest")
+    return digest
+
+
 def _as_json(payload):
     return json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False)
 
@@ -329,6 +354,7 @@ def _format_models(payload):
                 f"  Score basis: {model['score_basis']}",
                 f"  RMSE applies: {'yes' if model['rmse_applies'] else 'no'}",
                 f"  Opt-in: {'yes' if model['opt_in'] else 'no'}",
+                f"  Default for recommend: {'yes' if model['default_for_recommend'] else 'no'}",
                 f"  Cold-user fallback: {model['cold_user_fallback']}",
                 f"  Cold-item fallback: {model['cold_item_fallback']}",
                 "",
@@ -387,8 +413,10 @@ def _format_recommendations(payload):
         f"(K={payload['k']}; fit on outer training only)"
     )
     if not payload["recommendations"]:
-        return f"{heading}\n(no unseen catalog movies available)"
-    return f"{heading}\nID\tTitle\tGenres\n{_format_movie_rows(payload['recommendations'])}"
+        results = "(no unseen catalog movies available)"
+    else:
+        results = f"ID\tTitle\tGenres\n{_format_movie_rows(payload['recommendations'])}"
+    return f"{heading}\n{results}\n\nNote: {payload['recommendation_note']}"
 
 
 def _emit(payload, formatter, as_json):
@@ -428,9 +456,18 @@ def main(argv=None):
         if not ratings_path.is_file():
             parser.error(f"Ratings file not found: expected {ratings_path}")
         try:
-            train, _training_digest = load_movielens_outer_training(ratings_path)
+            train, training_digest = load_movielens_outer_training(ratings_path)
         except (OSError, TypeError, ValueError) as exc:
             parser.error(f"Could not load outer-training ratings: {exc}")
+        try:
+            archived_training_digest = _load_archived_training_digest()
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            parser.error(f"Could not read archived outer-training SHA-256: {exc}")
+        if training_digest != archived_training_digest:
+            parser.error(
+                "Outer-training SHA-256 mismatch: archived report expects "
+                f"{archived_training_digest}, but {ratings_path} produced {training_digest}"
+            )
         if args.user_id not in set(train["user_id"]):
             parser.error(
                 f"User ID {args.user_id} has no interactions in outer training; "
@@ -448,6 +485,7 @@ def main(argv=None):
             "k": args.k,
             "model": args.model,
             "fit_partition": "outer training only",
+            "recommendation_note": RECOMMENDATION_NOTE,
             "recommendations": recommendations,
         }
         _emit(payload, _format_recommendations, args.json)

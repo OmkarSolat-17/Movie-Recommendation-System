@@ -6,9 +6,9 @@ The existing `movie-recommender` command and its evaluation behavior are unchang
 
 ## Commands
 
-- `models` describes the seven supported model kinds. Popularity is a training
-  interaction count, not a predicted rating; its RMSE does not apply. Explicit MF is
-  marked as opt-in.
+- `models` describes the seven supported model kinds. Popularity is the default for
+  `recommend` and is a training interaction count, not a predicted rating; its RMSE does
+  not apply. Explicit MF is marked as opt-in.
 - `method` summarizes the existing split and evaluation protocol. It does not run an
   experiment or alter archived results.
 - `lab` reads only
@@ -21,12 +21,14 @@ The existing `movie-recommender` command and its evaluation behavior are unchang
 - `genre NAME --data-dir DIR` accepts one of the canonical genres, case-insensitively.
 - `movie ID --data-dir DIR` shows the requested movie's ID, title, and genre names.
 - `recommend --user USER_ID --k K --data-dir DIR` fits the selected model (default:
-  `hybrid`) on the existing chronological outer-training partition only. The shared data
-  loader rebuilds that split from user, movie, and timestamp metadata, then parses rating
-  values only for rows assigned to outer training. The command requires a user with
-  outer-training interactions and relies on `Recommender.recommend()` to exclude movies
-  already seen in that fitting partition. `--k` defaults to 10 and accepts values from 1
-  through 50; use `--model` to choose any of the seven model kinds.
+  `popularity`) on the existing chronological outer-training partition only. The shared
+  data loader rebuilds that split from user, movie, and timestamp metadata, then parses
+  rating values only for rows assigned to outer training. Its outer-training SHA-256 must
+  match the archived report before recommendations are produced. The command requires a
+  user with outer-training interactions. Candidates exclude only items seen in outer
+  training, so results can include movies the user rated in the held-out period; held-out
+  data is not used to filter recommendations. `--k` defaults to 10 and accepts values from
+  1 through 50; use `--model` to choose any of the seven model kinds.
 
 The catalog commands require MovieLens `u.item`; recommendations require `u.data` as
 well. Search and genre use `--limit` and recommendation uses `--k`; each is bounded from
@@ -38,5 +40,8 @@ ranking scores, user demographics, posters, or inferred metadata. `--json` chang
 formatting, not the underlying records.
 
 The explorer has no network, web, or metadata-service functionality. The archived Lab
-report remains the only source for its stored evaluation table. Small synthetic fixtures
-are used for CLI tests; real MovieLens files are not included in the repository.
+report remains the only source for its stored evaluation table. Recommendation text and
+JSON include the held-out-period candidate note described above. Synthetic fixtures are
+used for CLI tests; their training digest is matched to a temporary test report for the
+success case, while a mismatch is tested separately. Real MovieLens files are not included
+in the repository.

@@ -401,9 +401,10 @@ movie-recommender --data-dir data/ml-100k --include-explicit-mf \
 `movie-explore` is a read-only companion to `movie-recommender`; it does not change the
 existing comparison command. `models`, `method`, and `lab` need no dataset. Catalog
 commands require the directory containing MovieLens `u.item`; `recommend` also requires
-`u.data` and fits the selected model on the existing outer-training partition only. The
-Lab reads the archived outer-validation JSON; it does not fit models or recompute the
-table.
+`u.data`, verifies the outer-training SHA-256 against the archived report, and fits only
+on the matching outer-training partition. Recommendations default to Popularity; `--model`
+can select any of the seven kinds. The Lab reads the archived outer-validation JSON; it does
+not fit models or recompute the table.
 
 ```bash
 movie-explore models
@@ -414,16 +415,18 @@ movie-explore lab
 movie-explore search "toy story" --data-dir data/ml-100k
 movie-explore genre "Action" --data-dir data/ml-100k
 movie-explore movie 1 --data-dir data/ml-100k
-# Use a user ID present in the outer-training partition:
+# Use a user ID present in the outer-training partition; default model: popularity.
 movie-explore recommend --user 101 --k 10 --data-dir data/ml-100k
 ```
 
 Add `--json` to any command for machine-readable output. Search and genre results default
 to 10 movies and use `--limit` (1–50); recommendations default to 10 and use `--k` (1–50).
-The `models` command documents cold-user and cold-item fallbacks. The recommendation
-command rejects users absent from outer training, so cold-user fallbacks are not used
-there. Movie rows show only catalog fields already available to the project: movie ID,
-title, and genres.
+The `models` command documents cold-user and cold-item fallbacks and marks Popularity as
+the default for `recommend`. The recommendation command rejects users absent from outer
+training, so cold-user fallbacks are not used there. Its candidates exclude only movies
+seen in outer training; they can include movies the user rated in the held-out period.
+Held-out data is not used to filter recommendations. Movie rows show only catalog fields
+already available to the project: movie ID, title, and genres.
 
 To try the catalog and recommendation commands without downloading MovieLens, generate
 the tiny synthetic smoke-test fixture:
@@ -433,11 +436,12 @@ python examples/make_demo.py --output data/demo
 movie-explore search "synthetic" --data-dir data/demo
 movie-explore genre "Action" --data-dir data/demo
 movie-explore movie 10 --data-dir data/demo
-movie-explore recommend --user 101 --model global_mean --k 5 --data-dir data/demo
 ```
 
 The synthetic titles are test fixtures, not real movies or recommendation-quality
-results. Example output from the synthetic search command:
+results. Synthetic catalog commands work as shown, but recommendation deliberately rejects
+a synthetic ratings file when its outer-training SHA-256 differs from the archived report.
+Example output from the synthetic search command:
 
 ```console
 $ movie-explore search synthetic --data-dir data/demo --limit 3
