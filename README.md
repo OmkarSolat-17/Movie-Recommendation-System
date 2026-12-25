@@ -404,7 +404,10 @@ commands require the directory containing MovieLens `u.item`; `recommend` also r
 `u.data`, verifies the outer-training SHA-256 against the archived report, and fits only
 on the matching outer-training partition. Recommendations default to Popularity; `--model`
 can select any of the seven kinds. The Lab reads the archived outer-validation JSON; it does
-not fit models or recompute the table.
+not fit models or recompute the table. Its two largest NDCG@10 point estimates are
+Popularity (0.07298) and Explicit MF (0.07085), a difference of about 0.0021. This is a
+descriptive difference only; the explorer makes no significance claim until the bootstrap
+output is reviewed.
 
 ```bash
 movie-explore models

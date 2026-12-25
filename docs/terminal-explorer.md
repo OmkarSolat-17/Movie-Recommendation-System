@@ -15,7 +15,10 @@ The existing `movie-recommender` command and its evaluation behavior are unchang
   `docs/experiments/wp4-wp5-outer-validation.json`, labels it as outer validation, and
   reports no test results. This is a fixed comparison, not model selection. It displays
   archived RMSE and MAE (both `n/a` for Popularity), plus per-model validation-user and
-  validation-interaction counts.
+  validation-interaction counts. The two largest archived NDCG@10 point estimates are
+  Popularity (0.07298) and Explicit MF (0.07085), a difference of about 0.0021. This is a
+  descriptive difference only; the explorer makes no significance claim until bootstrap
+  output is reviewed.
 - `search TEXT --data-dir DIR` performs case-insensitive substring matching on movie
   titles.
 - `genre NAME --data-dir DIR` accepts one of the canonical genres, case-insensitively.

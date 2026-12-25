@@ -43,7 +43,23 @@ def evaluate(
             [model.predict(r.user_id, r.movie_id) - r.rating for r in interactions.itertuples()]
         )
         result.update(rmse=float(np.sqrt(np.mean(errors**2))), mae=float(np.mean(np.abs(errors))))
-    values = []
+    values = per_user_ranking_metrics(
+        model, interactions, k=k, relevance_threshold=relevance_threshold
+    )
+    result["ranking_users"] = len(values)
+    for i, name in enumerate(("precision", "recall", "ndcg")):
+        result[f"{name}@{k}"] = float(np.mean([v[i + 1] for v in values])) if values else None
+    return result
+
+
+def per_user_ranking_metrics(model, interactions, k=10, relevance_threshold=4):
+    """Return ``(user_id, precision@k, recall@k, ndcg@k)`` for each ranking user.
+
+    A ranking user is a held-out user with at least one relevant held-out item.
+    The same definitions are used by ``evaluate``; this function only exposes the
+    per-user values so callers can compute uncertainty estimates.
+    """
+    rows = []
     for uid, group in interactions.groupby("user_id"):
         relevant = set(group.loc[group.rating >= relevance_threshold, "movie_id"])
         if not relevant:
@@ -52,10 +68,12 @@ def evaluate(
         hits = np.array([mid in relevant for mid in ranked], dtype=float)
         discounts = 1 / np.log2(np.arange(len(hits)) + 2)
         ideal = np.sum(1 / np.log2(np.arange(min(k, len(relevant))) + 2))
-        values.append(
-            (hits.sum() / k, hits.sum() / len(relevant), float(np.sum(hits * discounts) / ideal))
+        rows.append(
+            (
+                int(uid),
+                float(hits.sum() / k),
+                float(hits.sum() / len(relevant)),
+                float(np.sum(hits * discounts) / ideal),
+            )
         )
-    result["ranking_users"] = len(values)
-    for i, name in enumerate(("precision", "recall", "ndcg")):
-        result[f"{name}@{k}"] = float(np.mean([v[i] for v in values])) if values else None
-    return result
+    return rows
