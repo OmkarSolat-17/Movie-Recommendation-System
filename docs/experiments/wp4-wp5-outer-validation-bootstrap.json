@@ -1,0 +1,336 @@
+{
+  "experiment": "Bootstrap over the fixed WP4/WP5 outer-validation ranking cohort",
+  "source_report": "docs/experiments/wp4-wp5-outer-validation.json",
+  "fit_partition": "outer training only",
+  "evaluation_partition": "outer validation only",
+  "test_results_included": false,
+  "ranking_users": 905,
+  "resamples": 10000,
+  "seed": 42,
+  "interval": "percentile 95%, resampling ranking users with replacement",
+  "k": 10,
+  "relevance_threshold": 4,
+  "parity_with_archive": "passed",
+  "archive_sha256": "2659929d3c5f932556e4833e345abac5c4515361699b55245b085a7eb0e6f021",
+  "models": {
+    "global_mean": {
+      "precision@10": {
+        "point": 0.021988950276243098,
+        "ci95": [
+          0.01878453038674033,
+          0.025303867403314917
+        ]
+      },
+      "recall@10": {
+        "point": 0.02590296436981809,
+        "ci95": [
+          0.020999863263671963,
+          0.03118903557028328
+        ]
+      },
+      "ndcg@10": {
+        "point": 0.02846104219278999,
+        "ci95": [
+          0.02377094738457085,
+          0.033295958372602116
+        ]
+      }
+    },
+    "item_mean": {
+      "precision@10": {
+        "point": 0.00022099447513812155,
+        "ci95": [
+          0.0,
+          0.0005524861878453039
+        ]
+      },
+      "recall@10": {
+        "point": 0.000395274670978754,
+        "ci95": [
+          0.0,
+          0.0011588734671877105
+        ]
+      },
+      "ndcg@10": {
+        "point": 0.0003295692278567182,
+        "ci95": [
+          0.0,
+          0.0009184084700906499
+        ]
+      }
+    },
+    "popularity": {
+      "precision@10": {
+        "point": 0.05359116022099448,
+        "ci95": [
+          0.04762430939226519,
+          0.06
+        ]
+      },
+      "recall@10": {
+        "point": 0.07318933386696319,
+        "ci95": [
+          0.06355124331206256,
+          0.08338199011541306
+        ]
+      },
+      "ndcg@10": {
+        "point": 0.07298102198344734,
+        "ci95": [
+          0.06426564045098516,
+          0.08202055170874044
+        ]
+      }
+    },
+    "svd": {
+      "precision@10": {
+        "point": 0.004751381215469614,
+        "ci95": [
+          0.0032044198895027627,
+          0.006408839779005525
+        ]
+      },
+      "recall@10": {
+        "point": 0.003069096016422491,
+        "ci95": [
+          0.0018281069623734471,
+          0.004608370390231759
+        ]
+      },
+      "ndcg@10": {
+        "point": 0.009352701898936137,
+        "ci95": [
+          0.006275970279512326,
+          0.012640621734907887
+        ]
+      }
+    },
+    "content": {
+      "precision@10": {
+        "point": 0.014806629834254147,
+        "ci95": [
+          0.012044198895027624,
+          0.017679558011049725
+        ]
+      },
+      "recall@10": {
+        "point": 0.01819768969405109,
+        "ci95": [
+          0.014320652429686507,
+          0.02229024167342719
+        ]
+      },
+      "ndcg@10": {
+        "point": 0.02034962434159234,
+        "ci95": [
+          0.016272086126247635,
+          0.024591767244636374
+        ]
+      }
+    },
+    "hybrid": {
+      "precision@10": {
+        "point": 0.0030939226519337013,
+        "ci95": [
+          0.001988950276243094,
+          0.00430939226519337
+        ]
+      },
+      "recall@10": {
+        "point": 0.0023456777577474,
+        "ci95": [
+          0.0012078585566393642,
+          0.0038564627517643736
+        ]
+      },
+      "ndcg@10": {
+        "point": 0.00613436541466161,
+        "ci95": [
+          0.0038073788151924783,
+          0.008790880062324495
+        ]
+      }
+    },
+    "explicit_mf": {
+      "precision@10": {
+        "point": 0.05226519337016574,
+        "ci95": [
+          0.0461878453038674,
+          0.05867403314917127
+        ]
+      },
+      "recall@10": {
+        "point": 0.05886017940727269,
+        "ci95": [
+          0.051237439159783134,
+          0.0667739060105342
+        ]
+      },
+      "ndcg@10": {
+        "point": 0.07084926959841088,
+        "ci95": [
+          0.06228257514745532,
+          0.07967542838684769
+        ]
+      }
+    }
+  },
+  "paired_differences_vs_popularity": {
+    "global_mean": {
+      "precision@10": {
+        "difference_vs_popularity": -0.03160220994475138,
+        "ci95": [
+          -0.03767955801104972,
+          -0.02585635359116022
+        ],
+        "share_of_resamples_above_zero": 0.0
+      },
+      "recall@10": {
+        "difference_vs_popularity": -0.0472863694971451,
+        "ci95": [
+          -0.05784417008441795,
+          -0.03746808983149481
+        ],
+        "share_of_resamples_above_zero": 0.0
+      },
+      "ndcg@10": {
+        "difference_vs_popularity": -0.04451997979065734,
+        "ci95": [
+          -0.05371448771165015,
+          -0.03571961838690581
+        ],
+        "share_of_resamples_above_zero": 0.0
+      }
+    },
+    "item_mean": {
+      "precision@10": {
+        "difference_vs_popularity": -0.05337016574585635,
+        "ci95": [
+          -0.05977900552486188,
+          -0.047292817679558015
+        ],
+        "share_of_resamples_above_zero": 0.0
+      },
+      "recall@10": {
+        "difference_vs_popularity": -0.07279405919598445,
+        "ci95": [
+          -0.08296544450300021,
+          -0.06315075435764177
+        ],
+        "share_of_resamples_above_zero": 0.0
+      },
+      "ndcg@10": {
+        "difference_vs_popularity": -0.07265145275559062,
+        "ci95": [
+          -0.08166953594141749,
+          -0.06385180057059484
+        ],
+        "share_of_resamples_above_zero": 0.0
+      }
+    },
+    "svd": {
+      "precision@10": {
+        "difference_vs_popularity": -0.048839779005524865,
+        "ci95": [
+          -0.055138121546961336,
+          -0.042872928176795576
+        ],
+        "share_of_resamples_above_zero": 0.0
+      },
+      "recall@10": {
+        "difference_vs_popularity": -0.0701202378505407,
+        "ci95": [
+          -0.08043892541631166,
+          -0.06045777487207469
+        ],
+        "share_of_resamples_above_zero": 0.0
+      },
+      "ndcg@10": {
+        "difference_vs_popularity": -0.06362832008451119,
+        "ci95": [
+          -0.07296246650369143,
+          -0.05459389125263442
+        ],
+        "share_of_resamples_above_zero": 0.0
+      }
+    },
+    "content": {
+      "precision@10": {
+        "difference_vs_popularity": -0.03878453038674033,
+        "ci95": [
+          -0.04552486187845304,
+          -0.03226519337016575
+        ],
+        "share_of_resamples_above_zero": 0.0
+      },
+      "recall@10": {
+        "difference_vs_popularity": -0.0549916441729121,
+        "ci95": [
+          -0.0660427410166587,
+          -0.04430292037071415
+        ],
+        "share_of_resamples_above_zero": 0.0
+      },
+      "ndcg@10": {
+        "difference_vs_popularity": -0.05263139764185499,
+        "ci95": [
+          -0.06271857843504348,
+          -0.04279907168644761
+        ],
+        "share_of_resamples_above_zero": 0.0
+      }
+    },
+    "hybrid": {
+      "precision@10": {
+        "difference_vs_popularity": -0.05049723756906077,
+        "ci95": [
+          -0.05679834254143647,
+          -0.04464088397790055
+        ],
+        "share_of_resamples_above_zero": 0.0
+      },
+      "recall@10": {
+        "difference_vs_popularity": -0.0708436561092158,
+        "ci95": [
+          -0.08110087506442881,
+          -0.06111034241183979
+        ],
+        "share_of_resamples_above_zero": 0.0
+      },
+      "ndcg@10": {
+        "difference_vs_popularity": -0.06684665656878572,
+        "ci95": [
+          -0.0761658999778863,
+          -0.05794227485826912
+        ],
+        "share_of_resamples_above_zero": 0.0
+      }
+    },
+    "explicit_mf": {
+      "precision@10": {
+        "difference_vs_popularity": -0.0013259668508287296,
+        "ci95": [
+          -0.0066298342541436465,
+          0.003756906077348067
+        ],
+        "share_of_resamples_above_zero": 0.3038
+      },
+      "recall@10": {
+        "difference_vs_popularity": -0.0143291544596905,
+        "ci95": [
+          -0.02422227732882717,
+          -0.004863492849459747
+        ],
+        "share_of_resamples_above_zero": 0.0023
+      },
+      "ndcg@10": {
+        "difference_vs_popularity": -0.002131752385036461,
+        "ci95": [
+          -0.009223123364114988,
+          0.004738682982489803
+        ],
+        "share_of_resamples_above_zero": 0.2721
+      }
+    }
+  }
+}
