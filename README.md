@@ -404,10 +404,15 @@ commands require the directory containing MovieLens `u.item`; `recommend` also r
 `u.data`, verifies the outer-training SHA-256 against the archived report, and fits only
 on the matching outer-training partition. Recommendations default to Popularity; `--model`
 can select any of the seven kinds. The Lab reads the archived outer-validation JSON; it does
-not fit models or recompute the table. Its two largest NDCG@10 point estimates are
-Popularity (0.07298) and Explicit MF (0.07085), a difference of about 0.0021. This is a
-descriptive difference only; the explorer makes no significance claim until the bootstrap
-output is reviewed.
+not fit models or recompute the table. Bootstrap results use 95% percentile intervals
+from 10,000 resamples of the 905 ranking users (seed 42). For NDCG@10, the Explicit MF
+minus Popularity difference is −0.0021 (interval [−0.0092, +0.0047]), which includes zero;
+they are statistically indistinguishable on this metric. The Precision@10 comparison
+between them also shows no clear difference; its interval includes zero. For Recall@10,
+Explicit MF minus Popularity is −0.0143 (interval [−0.0242, −0.0049]), indicating higher
+recall for Popularity. Against models other than Explicit MF, Popularity is higher on all
+three metrics, with intervals excluding zero. These intervals reflect sampling variation
+of this one validation cohort only; they do not cover other splits, seeds, or new users.
 
 ```bash
 movie-explore models
